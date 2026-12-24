@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Broadcasting · 让形状对齐 | Shape Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F4EE;
+  --card:#FFFFFF;
+  --ink:#131B2E;
+  --ink-soft:#566176;
+  --ink-faint:#8A94A6;
+  --line:#D9DFE8;
+  --line-soft:#E7EBF1;
+  --cobalt:#2C5BFF;
+  --cobalt-deep:#1B3FD1;
+  --cobalt-soft:#E8EEFF;
+  --orange:#FF6A3D;
+  --orange-deep:#B13A12;
+  --orange-soft:#FFECE4;
+  --jade:#12A98C;
+  --jade-deep:#0A7C68;
+  --jade-soft:#DFF5EE;
+  --butter:#FFD166;
+  --butter-soft:#FFF6DD;
+  --navy:#0F1729;
+  --mono:'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono','Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',monospace;
+  --display:'Space Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --body:'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:linear-gradient(rgba(19,27,46,.038) 1px,transparent 1px),linear-gradient(90deg,rgba(19,27,46,.038) 1px,transparent 1px);
+  background-size:32px 32px;
+  color:var(--ink);
+  font-family:var(--body);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+a{color:inherit}
+button,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px}
+.stage :focus-visible,.checker :focus-visible{outline-color:var(--butter)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* ---------- top bar ---------- */
+.topbar{max-width:1180px;margin:0 auto;padding:22px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{display:block;flex:0 0 auto}
+.brand-name{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.04em}
+.brand-sub{font-size:12px;color:var(--ink-faint);padding-left:10px;border-left:1px solid var(--line);line-height:1.2}
+.nav{display:flex;align-items:center;gap:26px}
+.nav a{font-size:13.5px;font-weight:500;color:var(--ink-soft);text-decoration:none;position:relative;padding:4px 0;transition:color .2s}
+.nav a::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--cobalt);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.nav a:hover{color:var(--ink)}
+.nav a:hover::after{transform:scaleX(1)}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(380px,.88fr);gap:56px;align-items:center;padding:74px 0 90px}
+.hero > *{min-width:0}
+.eyebrow{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--cobalt);display:flex;align-items:center;gap:10px}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(255,106,61,.16);flex:0 0 auto}
+h1{font-family:var(--body);font-weight:900;font-size:clamp(3.1rem,7.3vw,6rem);line-height:1.05;letter-spacing:-.035em;margin:22px 0 26px;color:var(--ink)}
+h1 .line{display:block}
+h1 .mark{color:var(--cobalt);background:linear-gradient(transparent 64%,var(--butter) 64%,var(--butter) 93%,transparent 93%);padding:0 .08em;margin-left:-.05em}
+.lede{font-size:17px;line-height:1.9;color:var(--ink-soft);max-width:560px;margin:0}
+.lede b{color:var(--ink);font-weight:700}
+.hero-actions{display:flex;align-items:center;gap:22px;margin-top:34px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-size:14px;font-weight:700;transition:transform .2s,box-shadow .2s}
+.btn-primary span{font-family:var(--mono);font-weight:500}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 0 -2px var(--butter)}
+.link-arrow{font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:3px;transition:color .2s,border-color .2s}
+.link-arrow:hover{color:var(--cobalt);border-color:var(--cobalt)}
+.formula-card{background:#fff;border:1.5px solid var(--ink);border-radius:22px;padding:24px 24px 22px;box-shadow:9px 9px 0 var(--butter);position:relative}
+.fc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+.fc-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink-soft);font-weight:600}
+.fc-tag{font-family:var(--mono);font-size:10px;font-weight:600;background:var(--ink);color:#fff;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.fc-code{font-family:var(--mono);font-size:clamp(13px,1.4vw,15.5px);font-weight:600;line-height:1.6;background:var(--paper);border-radius:11px;padding:13px 14px;overflow-x:auto;white-space:nowrap;color:var(--ink)}
+.fc-code .c-key{color:var(--cobalt)}
+.fc-code .c-fn{color:var(--orange-deep)}
+.fc-code .c-num{color:var(--jade-deep)}
+.fc-shapes{display:flex;align-items:stretch;gap:8px;margin-top:18px}
+.fc-shape{flex:1;border-radius:12px;padding:10px 6px;text-align:center;border:1px solid var(--line);background:#FBFCFA;min-width:0}
+.fc-shape b{display:block;font-family:var(--mono);font-size:16px;letter-spacing:-.02em}
+.fc-shape span{display:block;font-size:11px;color:var(--ink-faint);margin-top:3px}
+.fc-shape.a{border-color:#C7D5FF;background:var(--cobalt-soft);color:var(--cobalt-deep)}
+.fc-shape.b{border-color:#FFC9B3;background:var(--orange-soft);color:var(--orange-deep)}
+.fc-shape.c{border-color:#A9E2D4;background:var(--jade-soft);color:var(--jade-deep)}
+.fc-op{align-self:center;font-family:var(--mono);font-weight:700;color:var(--ink-faint);font-size:14px}
+.fc-note{margin:16px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-size:13px;line-height:1.75;color:var(--ink-soft)}
+.fc-note b{font-family:var(--mono);color:var(--ink);background:var(--butter-soft);padding:1px 6px;border-radius:4px}
+
+/* ---------- sections ---------- */
+.section{padding:22px 0 54px}
+.sec-head{display:flex;flex-direction:column;gap:16px;margin-bottom:28px}
+.sec-tag{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;font-weight:600;color:var(--cobalt)}
+.sec-no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;letter-spacing:0}
+.sec-line{width:28px;height:1.5px;background:var(--ink);opacity:.35}
+.sec-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 40px;flex-wrap:wrap}
+.sec-row h2{font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:900;letter-spacing:-.03em;line-height:1.2;margin:0}
+.sec-row h2 em{font-style:normal;color:var(--cobalt)}
+.sec-row p{margin:0;max-width:470px;font-size:15px;line-height:1.85;color:var(--ink-soft)}
+.sec-row p code{font-family:var(--mono);font-size:.88em;background:#fff;border:1px solid var(--line);padding:1px 5px;border-radius:5px;color:var(--ink);white-space:nowrap}
+
+/* ---------- stage ---------- */
+.stage{
+  --cell:50px;
+  position:relative;
+  overflow:hidden;
+  color:#fff;
+  border-radius:28px;
+  padding:28px 30px 26px;
+  background-color:var(--navy);
+  background-image:
+    radial-gradient(900px 360px at 88% -12%,rgba(44,91,255,.32),transparent 62%),
+    radial-gradient(640px 320px at -4% 112%,rgba(255,106,61,.18),transparent 62%),
+    linear-gradient(rgba(255,255,255,.032) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.032) 1px,transparent 1px);
+  background-size:auto,auto,28px 28px,28px 28px;
+  box-shadow:0 34px 70px -34px rgba(15,23,41,.6);
+}
+.stage-head{display:flex;justify-content:space-between;align-items:center;gap:14px 18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.stage-title-tag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:#9FB0CE;font-weight:600}
+.stage-title-tag .pill{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);padding:5px 10px;border-radius:999px;color:#DCE5F7;letter-spacing:0;white-space:nowrap}
+.stage-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step-dots{display:flex;gap:6px;margin-right:4px}
+.step-dot{width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:transparent;color:#91A2C0;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s,color .2s;padding:0}
+.step-dot:hover{border-color:rgba(255,255,255,.45);color:#fff}
+.step-dot.is-done{background:rgba(255,209,102,.14);border-color:rgba(255,209,102,.42);color:var(--butter)}
+.step-dot.is-active{background:var(--butter);border-color:var(--butter);color:var(--ink)}
+.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#D6E0F2;font-size:12.5px;font-weight:500;cursor:pointer;transition:background .2s,border-color .2s,color .2s;white-space:nowrap}
+.ctrl-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+.ctrl-btn:disabled{opacity:.32;cursor:not-allowed}
+.ctrl-btn.primary{background:var(--butter);border-color:var(--butter);color:var(--ink);font-weight:700;min-width:98px}
+.ctrl-btn.primary:hover{background:#FFE08F;color:var(--ink)}
+.stage-copy{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr);gap:14px 30px;align-items:start;padding:24px 0 18px;min-height:112px}
+.copy-title-wrap{display:flex;align-items:baseline;gap:11px}
+.copy-index{font-family:var(--display);font-size:13px;font-weight:700;color:var(--butter);letter-spacing:.05em}
+.stage-copy h2{font-size:clamp(1.25rem,2.1vw,1.62rem);font-weight:700;margin:0;line-height:1.4;letter-spacing:-.01em}
+.stage-copy p{margin:0;font-size:14.5px;line-height:1.85;color:#B8C5DB;max-width:740px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:8px;padding:4px 0 6px}
+.op{min-width:0}
+.op-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;min-height:56px;align-content:center}
+.op-name{font-family:var(--mono);font-size:12px;color:#A9B9D4}
+.op-shape{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--butter);color:var(--ink);white-space:nowrap;transition:background .25s,color .25s,border-color .25s}
+.op-shape.ghost{background:transparent;border:1px dashed #4A5A7B;color:#8294B4}
+.op-symbol{font-family:var(--display);font-size:26px;font-weight:600;color:#7082A3;padding-top:122px;user-select:none;line-height:1}
+.tensor-box{min-height:168px;display:flex;align-items:center;justify-content:center;padding:4px 0}
+.op-note{text-align:center;font-size:11.5px;color:#8193B2;min-height:36px;line-height:1.55;padding-top:4px}
+.tensor{display:flex;flex-direction:column}
+.t-row{display:flex;align-items:center}
+.t-row + .t-row{margin-top:6px}
+.t-colhead{display:flex;align-items:center;height:14px;margin-bottom:6px}
+.t-col-labels{display:flex;gap:6px}
+.t-col-labels span{width:var(--cell);text-align:center;font-family:var(--mono);font-size:10px;color:#7F91B0;line-height:1}
+.t-lab{width:30px;flex:0 0 30px;text-align:right;padding-right:7px;font-family:var(--mono);font-size:10px;color:#7F91B0;line-height:1}
+.t-colhead .t-lab{visibility:hidden}
+.t-cells{display:flex;align-items:center}
+.cell{
+  position:relative;
+  width:var(--cell);height:var(--cell);
+  display:flex;align-items:center;justify-content:center;
+  border-radius:10px;
+  font-family:var(--mono);font-weight:700;font-size:17px;
+  flex:0 0 auto;white-space:nowrap;
+  transition:background .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease;
+}
+.cell + .cell{margin-left:6px}
+.cell.ax-a{background:#2C5BFF;border:1.5px solid #5B82FF;color:#fff}
+.cell.ax-a.clone{background:repeating-linear-gradient(135deg,rgba(108,142,255,.48) 0 6px,rgba(44,91,255,.22) 6px 12px);border:1.5px dashed #88A4FF;color:#D7E1FF}
+.cell.ax-b{background:#FF6A3D;border:1.5px solid #FF8B66;color:#25110A}
+.cell.ax-b.clone{background:repeating-linear-gradient(135deg,rgba(255,151,116,.46) 0 6px,rgba(255,106,61,.2) 6px 12px);border:1.5px dashed #FFA486;color:#FFD7C9}
+.cell.ax-c{background:rgba(255,255,255,.025);border:1.5px dashed #3C4D6F;color:transparent;cursor:default}
+.cell.ax-c.preview::after{content:'';width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.16)}
+.cell.ax-c.filled{background:#2ED3B0;border:1.5px solid #2ED3B0;color:#052B24;animation:cellPop .34s cubic-bezier(.2,1.35,.4,1)}
+.tensor-c{opacity:0;transform:translateY(8px) scale(.97);pointer-events:none}
+.tensor-c.is-visible{opacity:1;transform:none}
+/* A clones stretch sideways */
+.tensor-a .cell.clone{
+  max-width:0;margin-left:0;padding:0;border-width:0;opacity:0;transform:scale(.55);
+  overflow:hidden;pointer-events:none;
+  transition:max-width .46s cubic-bezier(.2,.8,.2,1),margin-left .46s cubic-bezier(.2,.8,.2,1),padding .2s ease,border-width .22s ease,opacity .3s ease,transform .42s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease;
+  transition-delay:calc(var(--i,0) * 55ms);
+}
+.tensor-a.is-stretched .cell.clone{max-width:var(--cell);margin-left:6px;border-width:1.5px;opacity:1;transform:scale(1)}
+/* B clone row stretches downward */
+.t-row.is-clone-row{max-height:0;margin-top:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-height .48s cubic-bezier(.2,.8,.2,1) .14s,opacity .3s ease .14s,margin-top .48s cubic-bezier(.2,.8,.2,1) .14s}
+.tensor-b.is-stretched .t-row.is-clone-row{max-height:calc(var(--cell) + 4px);margin-top:6px;opacity:1}
+.cell.is-src{box-shadow:0 0 0 3px var(--butter),0 0 20px rgba(255,209,102,.4);transform:translateY(-2px) scale(1.06);z-index:2}
+.stage-footer{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px 28px;align-items:end;margin-top:12px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
+.ruler-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.ruler-title{font-size:13px;font-weight:700;color:#E7EDF8}
+.ruler-hint{font-family:var(--mono);font-size:10.5px;color:#8193B2}
+.ruler-rows{display:flex;flex-direction:column;gap:6px}
+.ruler-row{display:flex;align-items:center;gap:10px}
+.ruler-lab{width:92px;flex:0 0 92px;font-family:var(--mono);font-size:10.5px;color:#8FA1C0}
+.ruler-slots{display:flex;gap:6px;flex-wrap:wrap}
+.rslot{min-width:60px;height:30px;padding:0 9px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:#CFDAEE;border:1px solid #364665;background:rgba(255,255,255,.04);transition:border-color .25s,color .25s,background .25s;white-space:nowrap}
+.rslot.is-pad{border-style:dashed;color:#6B7D9C;background:transparent}
+.rslot.is-hot{border-color:var(--butter);color:var(--butter);background:rgba(255,209,102,.1)}
+.rslot.is-out{border-color:#2ED3B0;color:#8DF1DC;background:rgba(46,211,176,.1)}
+.rslot.is-out.is-preview{border-style:dashed;background:transparent;color:#6FCDBB}
+.rslot.is-ghost{border-style:dashed;color:#5B6D8C;border-color:#2F3F5C}
+.stage-legend{display:flex;flex-direction:column;gap:10px;padding-bottom:2px}
+.legend-items{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:#A8B8D3}
+.legend-item{display:inline-flex;align-items:center;gap:7px}
+.swatch{width:15px;height:15px;border-radius:4px;display:inline-block;flex:0 0 auto}
+.swatch.s-orig{background:linear-gradient(135deg,#2C5BFF 0 50%,#FF6A3D 50% 100%)}
+.swatch.s-clone{background:repeating-linear-gradient(135deg,rgba(136,164,255,.95) 0 4px,rgba(255,164,134,.95) 4px 8px);opacity:.85;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.swatch.s-jade{background:#2ED3B0}
+.legend-tip{font-size:12.5px;line-height:1.8;color:#91A3C0;margin:0}
+.legend-tip b{color:#E7EDF8;font-weight:600}
+
+/* ---------- scenes ---------- */
+.scene-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.scene-tab{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:13px 15px 14px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.78);color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.scene-tab:hover{border-color:#B4BFD0;background:#fff;transform:translateY(-2px)}
+.scene-tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:5px 5px 0 var(--butter);transform:none}
+.tab-top{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:5px}
+.tab-no{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink-faint)}
+.scene-tab[aria-selected="true"] .tab-no{color:var(--butter)}
+.tab-arrow{font-family:var(--mono);font-size:12px;color:var(--butter);opacity:0;transform:translate(-3px,3px);transition:all .2s}
+.scene-tab[aria-selected="true"] .tab-arrow{opacity:1;transform:none}
+.tab-title{font-size:15px;font-weight:700;line-height:1.3}
+.tab-code{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.scene-tab[aria-selected="true"] .tab-code{color:#A9B8D2}
+.scene-panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:30px 30px 0;overflow:hidden;box-shadow:0 22px 54px -40px rgba(19,27,46,.4)}
+.scene-top{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:28px;align-items:start;padding-bottom:26px}
+.scene-top > *{min-width:0}
+.scene-kicker{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--cobalt);margin-bottom:10px}
+.scene-info h3{font-size:clamp(1.45rem,2.3vw,1.88rem);font-weight:900;letter-spacing:-.02em;line-height:1.3;margin:0 0 12px}
+.scene-info p{font-size:14px;line-height:1.88;color:var(--ink-soft);margin:0 0 16px}
+.scene-code{margin:0;max-width:100%;background:var(--navy);color:#DCE5F7;border-radius:14px;padding:14px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.78;overflow-x:auto;white-space:pre;tab-size:2}
+.scene-code .cm{color:#7F92B3}
+.scene-code .fn{color:#FFB38F}
+.scene-code .kw{color:#9DB8FF}
+.scene-code .nu{color:#FFD166}
+.scene-code .st{color:#8DE8D2}
+.scene-visual{background:#F6F7F2;border:1px solid var(--line-soft);border-radius:16px;padding:14px 16px 16px;min-width:0}
+.visual-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-faint);font-weight:600}
+.visual-head .live{display:inline-flex;align-items:center;gap:5px;color:var(--jade-deep)}
+.visual-head .live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--jade);box-shadow:0 0 0 3px rgba(18,169,140,.14)}
+.visual-body{min-height:196px;display:flex;align-items:center;justify-content:center}
+.dp-tag{font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:6px;white-space:nowrap}
+.pop{opacity:0}
+.scene-panel.is-live .pop{animation:popIn .38s cubic-bezier(.2,1.15,.4,1) both;animation-delay:calc(var(--i,0) * 22ms + 420ms)}
+
+/* demo: windows */
+.demo-windows{width:100%}
+.dw-grid{display:grid;grid-template-columns:52px repeat(4,44px);gap:5px;justify-content:center}
+.dw-corner,.dw-col{font-family:var(--mono);font-size:9.5px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;height:20px;white-space:nowrap}
+.dw-row{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--cobalt-deep);display:flex;align-items:center;justify-content:flex-end;padding-right:6px;height:40px}
+.dw-cell{height:40px;border-radius:9px;background:var(--jade-soft);border:1.5px solid #A9E2D4;color:var(--jade-deep);font-family:var(--mono);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.demo-formula{margin-top:12px;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);background:#fff;border:1px dashed var(--line);border-radius:8px;padding:7px 10px}
+.demo-formula b{color:var(--ink)}
+
+/* demo: pos */
+.demo-pos{width:100%}
+.dp-source{display:flex;flex-direction:column;align-items:center}
+.dp-sheet{display:inline-grid;gap:2px;padding:5px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.dp-sheet i{display:block;width:8px;height:8px;border-radius:2px}
+.dp-sheet.pos i{background:var(--jade)}
+.dp-sheet.tok i{background:#C7D5FF}
+.dp-sheet.tok i:nth-child(3n){background:#9DB8FF}
+.dp-sheet.tok i:nth-child(4n){background:#DCE5FF}
+.dp-flow{display:flex;align-items:center;gap:8px;margin:8px 0;width:100%}
+.dp-flow::before,.dp-flow::after{content:'';flex:1;height:1px;border-top:1px dashed #B7C5D6}
+.dp-chip{font-family:var(--mono);font-size:9.5px;font-weight:600;background:var(--butter-soft);color:#7A5600;border:1px dashed #D6A21E;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.dp-targets{display:flex;gap:10px;justify-content:center;width:100%}
+.dp-target{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.dp-target .dp-tag{font-size:9px;margin-bottom:5px}
+.dp-pair{display:flex;align-items:center;gap:6px}
+.dp-plus{font-family:var(--mono);font-weight:700;color:var(--ink-faint);font-size:12px}
+
+/* demo: mask */
+.demo-mask{display:flex;align-items:center;justify-content:center;gap:9px;width:100%}
+.dm-block{display:flex;flex-direction:column;align-items:center}
+.dm-block .dp-tag{margin-bottom:5px;font-size:9px}
+.dm-pair{display:flex;gap:7px}
+.dm-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:36px;flex:0 0 36px;font-family:var(--mono);font-size:8px;line-height:1.45;color:var(--ink-faint);text-align:center}
+.dm-arrow{font-family:var(--display);font-size:17px;font-weight:700;color:var(--jade-deep);line-height:1}
+.mgrid{display:grid;grid-template-columns:repeat(4,26px);gap:3px}
+.mgrid i{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-style:normal;font-weight:600;font-size:9px}
+.mgrid i.m-ok{background:var(--jade-soft);color:var(--jade-deep);border:1px solid #A9E2D4}
+.mgrid i.m-no{background:var(--navy);color:#FFB39D;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 6px)}
+.mgrid i.s-ok{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.mgrid i.s-no{background:var(--navy);color:#FFB39D;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 6px)}
+
+/* demo: layernorm */
+.demo-ln{width:100%;display:flex;flex-direction:column;gap:9px}
+.demo-ln > .dp-tag{margin-bottom:0}
+.dl-lines{display:flex;flex-direction:column;gap:5px}
+.dl-line,.dl-weight{display:flex;align-items:center;gap:8px}
+.dl-lab{width:38px;flex:0 0 38px;font-family:var(--mono);font-size:9.5px;color:var(--ink-faint)}
+.dl-cells{display:flex;gap:4px}
+.dl-cell{width:20px;height:20px;border-radius:5px;display:block}
+.dl-cell.tone-0{background:#DCE5FF;border:1px solid #C7D5FF}
+.dl-cell.tone-1{background:#C7D5FF}
+.dl-cell.tone-2{background:#B3C6FF}
+.dl-cell.tone-3{background:#E8EEFF;border:1px solid #D5E0FF}
+.dl-cell.w{background:var(--jade);border:1px solid #0A7C68}
+.dl-weight{margin-top:1px;padding-top:9px;border-top:1px dashed var(--line)}
+.dl-wnote{font-size:10px;color:var(--jade-deep);font-weight:600;margin-left:2px;white-space:nowrap}
+
+/* shape flow */
+.flow-wrap{margin:0 -30px;padding:20px 30px 24px;border-top:1px dashed var(--line);background:#FAFBF8}
+.flow-headrow{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
+.flow-title{font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}
+.flow-title span{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--ink-faint)}
+.flow-title .flow-swipe{display:none;letter-spacing:0;font-weight:500}
+.flow-legend{display:flex;gap:14px;font-size:11px;color:var(--ink-soft);flex-wrap:wrap}
+.flow-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.flow-legend .lg-pad{background:var(--butter-soft);border:1.5px dashed #D6A21E}
+.flow-legend .lg-exp{box-shadow:0 0 0 1.5px #D6A21E;background:#fff}
+.flow-scroll{overflow-x:auto;padding:2px 2px 6px}
+.flow{display:flex;align-items:stretch;gap:7px;min-width:max-content;width:100%}
+.scene-panel .flow-col{--p:0;flex:1 1 0;min-width:max-content;opacity:0}
+.scene-panel .flow-col.result{flex:1.25 1 0}
+.scene-panel.is-live .flow-col{animation:colIn .5s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--p) * 160ms + 60ms)}
+.flow-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:10px;white-space:nowrap}
+.fh-no{font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink-faint);background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+.flow-col.result .fh-no{background:var(--ink);border-color:var(--ink);color:#fff}
+.flow-row{margin-bottom:8px}
+.flow-var{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-bottom:4px;white-space:nowrap}
+.flow-tiles{display:grid;grid-template-columns:repeat(var(--r),46px);gap:5px}
+.tile{height:42px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px solid transparent;font-family:var(--mono);line-height:1;white-space:nowrap}
+.tile b{font-size:13.5px;font-weight:700}
+.tile small{font-size:9px;font-weight:500;opacity:.8}
+.tile.ax-b{background:#E8EEFF;border-color:#C7D5FF;color:#1B3FD1}
+.tile.ax-t{background:#FFECE4;border-color:#FFC9B3;color:var(--orange-deep)}
+.tile.ax-d{background:#DFF5EE;border-color:#A9E2D4;color:var(--jade-deep)}
+.tile.missing{border:1.5px dashed #C5CEDC;color:#9AA5B7;background:transparent;font-size:9.5px;font-weight:500}
+.tile.pad{background:var(--butter-soft);border:1.5px dashed #D6A21E;color:#7A5600}
+.tile.stretch{box-shadow:0 0 0 2px rgba(255,209,102,.85)}
+.tile.expanded{border-color:#D6A21E;box-shadow:0 0 0 2px rgba(255,209,102,.7)}
+.scene-panel.is-live .tile.expanded,.scene-panel.is-live .tile.pad{animation:tilePulse .75s ease both;animation-delay:calc(var(--p) * 160ms + 420ms)}
+.flow-link{flex:0 0 22px;display:flex;align-items:flex-start;justify-content:center;padding-top:72px;color:var(--ink-faint);font-family:var(--mono);font-size:15px;user-select:none}
+.flow-note{font-size:11px;line-height:1.65;color:var(--ink-soft);background:#fff;border:1px dashed var(--line);border-radius:8px;padding:7px 9px;margin-top:2px;max-width:230px}
+
+/* ---------- rules & checker ---------- */
+.rules-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.rule-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:9px;min-height:228px}
+.rule-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.rule-num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.rule-tag{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.08em;color:var(--ink-faint)}
+.rule-card h3{font-size:16.5px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.4}
+.rule-card p{font-size:13px;line-height:1.78;color:var(--ink-soft);margin:0}
+.rule-viz{margin-top:auto;background:#F6F7F2;border:1px dashed var(--line);border-radius:11px;padding:10px 11px;display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:10.5px}
+.rv-row{display:flex;align-items:center;gap:8px}
+.rv-name{width:78px;flex:0 0 78px;font-size:9.5px;color:var(--ink-faint);white-space:nowrap}
+.rv-slots{display:flex;gap:4px;flex-wrap:wrap}
+.rv-slots i{min-width:26px;height:24px;padding:0 5px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink-soft);white-space:nowrap}
+.rv-pad{background:var(--butter-soft) !important;border:1px dashed #D6A21E !important;color:#7A5600 !important}
+.rv-grow{background:var(--butter-soft) !important;border:1px dashed #D6A21E !important;color:#7A5600 !important}
+.rv-bad{background:#FFE8E2 !important;border-color:#FF9A78 !important;color:#A52A0B !important}
+.rv-msg{font-family:var(--body);font-size:10.5px;font-weight:600;line-height:1.5;padding:4px 7px;border-radius:6px}
+.rv-msg.bad{background:var(--orange-soft);color:#A52A0B}
+.rv-msg.ok{background:var(--jade-soft);color:var(--jade-deep)}
+.checker > *{min-width:0}
+.checker{background-color:var(--navy);color:#fff;border-radius:24px;padding:28px 30px;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:26px 34px;align-items:center;background-image:radial-gradient(700px 300px at 95% 0%,rgba(44,91,255,.24),transparent 65%),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:auto,28px 28px,28px 28px;overflow:hidden}
+.checker-intro .eyebrow{color:var(--butter)}
+.checker-intro h3{font-size:clamp(1.4rem,2.2vw,1.8rem);font-weight:700;margin:10px 0 8px;letter-spacing:-.02em}
+.checker-intro p{font-size:13px;line-height:1.8;color:#A9B9D4;margin:0 0 18px}
+.shape-selects{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.sel-field{display:flex;flex-direction:column;gap:6px}
+.sel-field span{font-family:var(--mono);font-size:10px;color:#8FA1C0;letter-spacing:.08em;font-weight:600}
+.sel-field select{appearance:none;-webkit-appearance:none;background-color:#18233C;color:#fff;border:1px solid #364665;border-radius:10px;padding:10px 34px 10px 12px;font-family:var(--mono);font-size:13px;font-weight:600;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C9D5EA' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:9px 6px;transition:border-color .2s}
+.sel-field select:hover{border-color:#5F769F}
+.sel-op{font-family:var(--display);font-size:22px;color:#7082A3;padding-bottom:8px}
+.presets{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:16px;font-size:11.5px;color:#8FA1C0}
+.preset-btn{font-family:var(--mono);font-size:10.5px;padding:5px 10px;border-radius:999px;border:1px solid #364665;background:rgba(255,255,255,.04);color:#C9D5EA;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.preset-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.preset-btn.bad:hover{border-color:#FF8B66}
+.checker-result{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:18px 16px 16px;min-height:232px;display:flex;flex-direction:column;justify-content:center;gap:15px}
+.cmp-grid{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.cmp-col{min-width:78px;padding:10px 8px 9px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);transition:border-color .2s,background .2s}
+.cmp-axis{font-size:8.5px;color:#7F92B3;white-space:nowrap;margin-bottom:3px}
+.cmp-val{font-size:15px;font-weight:700;color:#E2EAF8;min-height:22px;display:flex;align-items:center;gap:3px;line-height:1}
+.cmp-val.pad{font-weight:600;color:var(--butter);border-bottom:1px dashed rgba(255,209,102,.55)}
+.cmp-val small{font-family:var(--body);font-size:8px;font-weight:500;color:#97A9C8;margin-left:2px}
+.cmp-rel{font-size:10.5px;font-weight:700;color:#8FA1C0;line-height:1.3;min-height:14px;display:flex;align-items:center}
+.cmp-out{font-family:var(--body);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.07);color:#A9B9D4;white-space:nowrap;line-height:1.45}
+.cmp-col.ok .cmp-rel{color:#8DF1DC}
+.cmp-col.ok .cmp-out{background:rgba(46,211,176,.14);color:#8DF1DC}
+.cmp-col.stretch .cmp-rel{color:var(--butter)}
+.cmp-col.stretch .cmp-out{background:rgba(255,209,102,.14);color:var(--butter)}
+.cmp-col.bad{border-color:#FF8B66;background:rgba(255,106,61,.1)}
+.cmp-col.bad .cmp-rel{color:#FFB39D}
+.cmp-col.bad .cmp-out{background:rgba(255,106,61,.15);color:#FFB39D}
+.checker-banner{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:13.5px;font-weight:700;padding:10px 12px;border-radius:10px;background:rgba(46,211,176,.12);color:#8DF1DC;border:1px solid rgba(46,211,176,.25);line-height:1.55}
+.checker-banner .cb-icon{font-family:var(--mono);font-size:13px;flex:0 0 auto}
+.checker-banner code{font-family:var(--mono);font-weight:700;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px}
+.checker-banner.bad{background:rgba(255,106,61,.12);color:#FFB39D;border-color:rgba(255,106,61,.3)}
+
+/* ---------- footer ---------- */
+.footer{max-width:1180px;margin:28px auto 0;padding:34px 24px 46px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:20px 40px;flex-wrap:wrap}
+.footer-take b{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--cobalt);display:block;margin-bottom:8px}
+.footer-take p{margin:0;font-size:15px;font-weight:700;line-height:1.7;max-width:640px}
+.footer-meta{font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--ink-faint);text-align:right}
+
+/* ---------- animations ---------- */
+@keyframes popIn{from{opacity:0;transform:scale(.55) translateY(3px)}to{opacity:1;transform:none}}
+@keyframes cellPop{0%{transform:scale(.55);opacity:0}65%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes colIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tilePulse{0%{transform:scale(.8)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+/* ---------- responsive ---------- */
+@media (max-width:1120px){
+  .scene-top{grid-template-columns:1fr}
+  .visual-body{min-height:0;padding:6px 0}
+  .checker{grid-template-columns:1fr;align-items:start}
+  .rules-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:920px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:40px;padding:52px 0 66px}
+  .formula-card{max-width:560px}
+  .stage{padding:24px 22px 22px}
+  .stage-copy{grid-template-columns:1fr;gap:8px;min-height:0;padding:20px 0 12px}
+  .board{grid-template-columns:1fr;gap:0;padding:0}
+  .op-symbol{padding-top:0;height:36px;display:flex;align-items:center;justify-content:center}
+  .tensor-box{min-height:142px}
+  .op-note{min-height:26px;padding-top:0;margin-bottom:4px}
+  .op-top{min-height:38px}
+  .stage-footer{grid-template-columns:1fr;align-items:start}
+  .rules-grid{grid-template-columns:1fr}
+  .rule-card{min-height:0}
+  .rule-viz{margin-top:6px}
+  .scene-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer-meta{text-align:left}
+}
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .topbar{padding:16px 16px 0}
+  .brand-sub{display:none}
+  .nav{gap:16px}
+  .nav a{font-size:13px}
+  .hero{padding:38px 0 56px;gap:32px}
+  .lede{font-size:15.5px}
+  .fc-shapes{gap:5px}
+  .fc-shape b{font-size:14px}
+  .fc-shape span{font-size:10px}
+  .formula-card{padding:18px 16px 16px;box-shadow:6px 6px 0 var(--butter)}
+  .section{padding:10px 0 44px}
+  .sec-row p{font-size:14px}
+  .stage{--cell:40px;padding:18px 14px 18px;border-radius:22px}
+  .stage-head{padding-bottom:14px;gap:12px}
+  .stage-title-tag{font-size:10.5px;gap:8px}
+  .stage-title-tag .pill{font-size:10px;padding:4px 8px}
+  .stage-controls{gap:6px}
+  .step-dots{gap:5px;margin-right:2px}
+  .step-dot{width:26px;height:26px;font-size:10px}
+  .ctrl-btn{height:30px;padding:0 10px;font-size:11.5px}
+  .ctrl-btn.primary{min-width:88px}
+  .stage-copy p{font-size:13.5px}
+  .cell{font-size:15px;border-radius:8px}
+  .op-name{font-size:11px}
+  .op-shape{font-size:10.5px}
+  .t-lab{width:26px;flex-basis:26px;font-size:9px;padding-right:5px}
+  .ruler-lab{width:78px;flex-basis:78px;font-size:10px}
+  .rslot{min-width:52px;height:28px;font-size:11px;padding:0 7px}
+  .sec-row h2{font-size:1.65rem}
+  .flow-title .flow-swipe{display:inline}
+  .scene-tabs{display:flex;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 12px;scroll-snap-type:x proximity}
+  .scene-tab{flex:0 0 192px;scroll-snap-align:start}
+  .scene-panel{padding:20px 16px 0;border-radius:20px}
+  .scene-kicker{margin-bottom:8px}
+  .scene-info p{font-size:13.5px}
+  .scene-code{font-size:10.5px;padding:12px 12px;border-radius:12px}
+  .scene-visual{padding:12px 10px 14px}
+  .dp-targets{flex-direction:column;gap:10px}
+  .dp-target{flex:0 0 auto}
+  .demo-mask{flex-direction:column;gap:8px}
+  .dm-mid{flex-direction:row;width:auto;flex:0 0 auto;gap:5px;font-size:8.5px}
+  .dm-mid .dm-arrow{transform:rotate(90deg)}
+  .dm-text br{display:none}
+  .dl-cell{width:18px;height:18px}
+  .dl-cells{gap:3px}
+  .dl-wnote{white-space:normal}
+  .flow-wrap{margin:0 -16px;padding:16px 16px 18px}
+  .flow-title{font-size:12.5px}
+  .checker{padding:22px 16px;border-radius:20px}
+  .rules-grid{gap:10px}
+  .rule-card{padding:16px}
+  .cmp-col{min-width:66px;padding:9px 6px}
+  .cmp-grid{gap:6px}
+  .checker-result{padding:14px 10px}
+  .footer{padding:28px 16px 38px}
+  .footer-take p{font-size:14px}
+}
+
+@media (max-width:360px){
+  .fc-code{font-size:11.5px;padding:11px 10px}
+  .fc-shape{padding:9px 4px}
+  .fc-shape b{font-size:13px}
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+  .pop{opacity:1 !important}
+  .scene-panel .flow-col{opacity:1 !important}
+  .tensor-a .cell.clone{transition-delay:0ms !important}
+}
+</style>
+</head>
+<body id="top">
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Shape Lab 首页">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="2" y="6" width="10" height="16" rx="3" fill="#2C5BFF"/>
+      <rect x="16" y="11" width="10" height="6" rx="3" fill="#FF6A3D"/>
+      <path d="M13 14h2" stroke="#131B2E" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-name">SHAPE LAB</span>
+    <span class="brand-sub">张量形状实验室</span>
+  </a>
+  <nav class="nav" aria-label="页面导航">
+    <a href="#how">机制</a>
+    <a href="#scenes">场景</a>
+    <a href="#rules">判定</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="dot"></span>SHAPE LAB / 01 — BROADCASTING</div>
+      <h1 id="hero-title">
+        <span class="line">拉伸，</span>
+        <span class="line"><span class="mark">对齐。</span></span>
+      </h1>
+      <p class="lede">Broadcasting 让形状不同的张量也能逐元素运算。它<b>不复制数据</b>，只是沿着长度为 1 的维度，把同一个值“借”给每一个位置。</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#how">看动画拆解 <span>↓</span></a>
+        <a class="link-arrow" href="#rules">直接查规则 →</a>
+      </div>
+    </div>
+
+    <aside class="formula-card" aria-label="核心公式">
+      <div class="fc-head">
+        <span class="fc-kicker">核心一行 / CORE LINE</span>
+        <span class="fc-tag">get_batch</span>
+      </div>
+      <div class="fc-code"><span>starts</span>[:, <span class="c-key">None</span>] + <span class="c-fn">torch.arange</span>(<span class="c-num">4</span>)</div>
+      <div class="fc-shapes" aria-label="形状变化：(2, 1) 加 (4,) 得到 (2, 4)">
+        <div class="fc-shape a"><b>(2, 1)</b><span>竖着排</span></div>
+        <span class="fc-op">+</span>
+        <div class="fc-shape b"><b>(4,)</b><span>横着排</span></div>
+        <span class="fc-op">→</span>
+        <div class="fc-shape c"><b>(2, 4)</b><span>索引矩阵</span></div>
+      </div>
+      <p class="fc-note"><b>(B, 1) + (S,) → (B, S)</b><br>每一行，都加上同一个向量。</p>
+    </aside>
+  </section>
+
+  <!-- ================= 01 MECHANISM ================= -->
+  <section id="how" class="section" aria-labelledby="how-title">
+    <div class="sec-head">
+      <div class="sec-tag"><span class="sec-no">01</span><span class="sec-line"></span><span>机制拆解 / HOW IT WORKS</span></div>
+      <div class="sec-row">
+        <h2 id="how-title">一次广播，<em>四步看清</em></h2>
+        <p>拿 <code>get_batch</code> 里的核心一行动手：<code>starts[:, None]</code> 是竖着的 <code>(2, 1)</code>，<code>torch.arange(4)</code> 是横着的 <code>(4,)</code>。点开自动播放，看它们怎么长成同一形状。</p>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="stage-head">
+        <div class="stage-title-tag">
+          <span>01 / 机制拆解</span>
+          <span class="pill">starts[:, None] + torch.arange(4)</span>
+        </div>
+        <div class="stage-controls">
+          <div class="step-dots" id="stepDots" role="tablist" aria-label="动画步骤"></div>
+          <button class="ctrl-btn" id="prevBtn" type="button" aria-label="上一步">← 上一步</button>
+          <button class="ctrl-btn" id="nextBtn" type="button" aria-label="下一步">下一步 →</button>
+          <button class="ctrl-btn primary" id="playBtn" type="button"></button>
+          <button class="ctrl-btn" id="replayBtn" type="button" aria-label="重播动画">↻ 重播</button>
+        </div>
+      </div>
+
+      <div class="stage-copy">
+        <div class="copy-title-wrap"><span class="copy-index" id="copyIndex">01</span><h2 id="stepTitle"></h2></div>
+        <p id="stepDesc"></p>
+      </div>
+
+      <div class="board" id="board">
+        <div class="op">
+          <div class="op-top"><span class="op-name">starts[:, None]</span><span class="op-shape" id="shapeA">(2, 1)</span></div>
+          <div class="tensor-box"><div class="tensor tensor-a" id="tensorA" aria-hidden="true"></div></div>
+          <div class="op-note" id="noteA"></div>
+        </div>
+        <div class="op-symbol" aria-hidden="true">+</div>
+        <div class="op">
+          <div class="op-top"><span class="op-name">torch.arange(4)</span><span class="op-shape" id="shapeB">(4,)</span></div>
+          <div class="tensor-box"><div class="tensor tensor-b" id="tensorB" aria-hidden="true"></div></div>
+          <div class="op-note" id="noteB"></div>
+        </div>
+        <div class="op-symbol" aria-hidden="true">=</div>
+        <div class="op">
+          <div class="op-top"><span class="op-name">idx = A + B</span><span class="op-shape ghost" id="shapeC">?</span></div>
+          <div class="tensor-box"><div class="tensor tensor-c" id="tensorC" aria-hidden="true"></div></div>
+          <div class="op-note" id="noteC"></div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <div class="ruler">
+          <div class="ruler-head"><span class="ruler-title">维度对齐尺</span><span class="ruler-hint">从右向左 · 逐维检查</span></div>
+          <div class="ruler-rows" id="rulerRows"></div>
+        </div>
+        <div class="stage-legend">
+          <div class="legend-items">
+            <span class="legend-item"><i class="swatch s-orig"></i>实心 = 原始元素</span>
+            <span class="legend-item"><i class="swatch s-clone"></i>斜纹 = 广播出的逻辑副本</span>
+            <span class="legend-item"><i class="swatch s-jade"></i>结果</span>
+          </div>
+          <p class="legend-tip"><b>拉伸 ≠ 复制内存。</b>PyTorch 不会真的分配出这些副本，只是换一种方式读取同一个值；相加的结果才真正写进新张量。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 SCENES ================= -->
+  <section id="scenes" class="section" aria-labelledby="scenes-title">
+    <div class="sec-head">
+      <div class="sec-tag"><span class="sec-no">02</span><span class="sec-line"></span><span>应用场景 / WHERE IT SHOWS UP</span></div>
+      <div class="sec-row">
+        <h2 id="scenes-title">GPT 里，广播藏在<em>这些地方</em></h2>
+        <p>同一个规则，换一组形状就变出不同用法。点开四个场景，对照看每一步形状怎么变、数据在做什么。</p>
+      </div>
+    </div>
+
+    <div class="scene-tabs" id="sceneTabs" role="tablist" aria-label="应用场景"></div>
+    <div class="scene-panel" id="scenePanel" role="tabpanel"></div>
+  </section>
+
+  <!-- ================= 03 RULES ================= -->
+  <section id="rules" class="section" aria-labelledby="rules-title">
+    <div class="sec-head">
+      <div class="sec-tag"><span class="sec-no">03</span><span class="sec-line"></span><span>规则与判定 / RULES &amp; CHECK</span></div>
+      <div class="sec-row">
+        <h2 id="rules-title">判断方式：<em>三步判定</em></h2>
+        <p>不用背结论。把形状右对齐，逐维问一句：相等，还是有 1？最后在下面选两个形状亲手试一下。</p>
+      </div>
+    </div>
+
+    <div class="rules-grid">
+      <article class="rule-card">
+        <div class="rule-top"><span class="rule-num">1</span><span class="rule-tag">ALIGN</span></div>
+        <h3>右对齐，左边补 1</h3>
+        <p>维数不同时，在形状的左边补 1。补出来的只是占位，不改变数据。</p>
+        <div class="rule-viz" aria-hidden="true">
+          <div class="rv-row"><span class="rv-name">A (1, 4)</span><span class="rv-slots"><i class="rv-pad">1</i><i>1</i><i>4</i></span></div>
+          <div class="rv-row"><span class="rv-name">B (2, 3, 4)</span><span class="rv-slots"><i>2</i><i>3</i><i>4</i></span></div>
+          <div class="rv-msg ok">右对齐后都是 3 维</div>
+        </div>
+      </article>
+      <article class="rule-card">
+        <div class="rule-top"><span class="rule-num">2</span><span class="rule-tag">COMPARE</span></div>
+        <h3>每一维：相等，或有 1</h3>
+        <p>从左到右逐维比较。两个数相等，或有任意一个是 1，这一维就通过。</p>
+        <div class="rule-viz" aria-hidden="true">
+          <div class="rv-row"><span class="rv-name">A (2, 3)</span><span class="rv-slots"><i>2</i><i class="rv-bad">3</i></span></div>
+          <div class="rv-row"><span class="rv-name">B (2, 4)</span><span class="rv-slots"><i>2</i><i class="rv-bad">4</i></span></div>
+          <div class="rv-msg bad">右维 3 ≠ 4，且都不是 1 → 报错</div>
+        </div>
+      </article>
+      <article class="rule-card">
+        <div class="rule-top"><span class="rule-num">3</span><span class="rule-tag">EXPAND</span></div>
+        <h3>输出取每维最大值</h3>
+        <p>长度为 1 的维度会被拉伸到另一边的长度；其他维度原样保留。</p>
+        <div class="rule-viz" aria-hidden="true">
+          <div class="rv-row"><span class="rv-name">(2, 1)</span><span class="rv-slots"><i>2</i><i class="rv-grow">1 → 4</i></span></div>
+          <div class="rv-row"><span class="rv-name">(1, 4)</span><span class="rv-slots"><i class="rv-grow">1 → 2</i><i>4</i></span></div>
+          <div class="rv-msg ok">输出取每维最大 → (2, 4)</div>
+        </div>
+      </article>
+    </div>
+
+    <div class="checker" aria-label="广播形状判定器">
+      <div class="checker-intro">
+        <div class="eyebrow"><span class="dot"></span>PLAYGROUND / 试一试</div>
+        <h3>选两个形状</h3>
+        <p>按上面的三步逐维检查。金色“补”表示这一位是自动补上的 1；右侧实时给出能否广播、哪一维出了问题。</p>
+        <div class="shape-selects">
+          <label class="sel-field"><span>A 的形状</span><select id="selA" aria-label="张量 A 的形状"></select></label>
+          <span class="sel-op" aria-hidden="true">+</span>
+          <label class="sel-field"><span>B 的形状</span><select id="selB" aria-label="张量 B 的形状"></select></label>
+        </div>
+        <div class="presets" id="presets">
+          <span>试一组：</span>
+          <button class="preset-btn" type="button" data-a="(2, 1)" data-b="(4,)">经典例</button>
+          <button class="preset-btn bad" type="button" data-a="(2, 3)" data-b="(2, 4)">反例</button>
+          <button class="preset-btn" type="button" data-a="(8, 1, 6)" data-b="(7, 6)">三维</button>
+          <button class="preset-btn" type="button" data-a="(2, 1, 3)" data-b="(3,)">留个 1</button>
+        </div>
+      </div>
+      <div class="checker-result" id="checkerResult" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-take">
+    <b>一句话带走 / TAKEAWAY</b>
+    <p>从最右维开始对齐：长度相等，或其中一个是 1；输出取每维最大值。被拉伸的只是视图，不是新的内存。</p>
+  </div>
+  <div class="footer-meta">
+    SHAPE LAB · BROADCASTING<br>
+    PyTorch · starts[:, None] + torch.arange(4)
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   STAGE — starts[:, None] + torch.arange(4)
+   ===================================================================== */
+const A_VALS = [3, 7];
+const B_VALS = [0, 1, 2, 3];
+const COLS = 4;
+const STEPS = [
+  {
+    title: '先看原始形状',
+    desc: '左边是列向量 (2, 1)，右边是一维张量 (4,)。形状不同，不能直接相加；Broadcasting 先把它们放到同一条维度尺上，从最右一维对齐。'
+  },
+  {
+    title: '左边补 1',
+    desc: '维数不同，就在左边补 1：右边的 (4,) 变成 (1, 4)，数据完全没变。这个多出来的 1 只是占位，表示“这一维只有一层”。'
+  },
+  {
+    title: '长度为 1 的维度，被拉伸',
+    desc: '逐维检查：右维 1 vs 4，1 拉成 4；左维 2 vs 1，1 拉成 2。A 的每个值沿列复制，B 的每个值沿行复制，两边都成了 (2, 4)。'
+  },
+  {
+    title: '逐元素相加',
+    desc: '两个 (2, 4) 对应位置相加：idx[b, t] = starts[b] + t，得到 [[3, 4, 5, 6], [7, 8, 9, 10]]。拉伸只是逻辑视图，PyTorch 不会真的复制这些数据。'
+  }
+];
+const SHAPE_TEXT = [
+  ['(2, 1)', '(4,)', '?'],
+  ['(2, 1)', '(4,) → (1, 4)', '?'],
+  ['(2, 1) → (2, 4)', '(1, 4) → (2, 4)', '(2, 4)'],
+  ['(2, 4)', '(2, 4)', '(2, 4)']
+];
+const NOTES = [
+  ['原始数据：2 个起点，竖着排', '原始数据：4 个连续偏移', '等待广播'],
+  ['原始数据不变', '维数不够，左边补 1', '等待广播'],
+  ['每行复制 4 份 → 4 列', '每行都是同一份副本 → 2 行', '先占好 (2, 4) 的 8 个位置'],
+  ['拉伸后的视图：每行 4 份', '拉伸后的视图：两行相同', 'idx[b, t] = starts[b] + t']
+];
+const DURATIONS = [2800, 3000, 3800, 4600];
+
+const state = { step: 0, playing: false };
+let autoTimer = null;
+let fillTimers = [];
+let userInteracted = false;
+
+function buildStageTensors(){
+  const tA = $('#tensorA'), tB = $('#tensorB'), tC = $('#tensorC');
+
+  // A: (2, 1) original column + 3 cloned columns per row (collapsed until stretched)
+  A_VALS.forEach((v, r) => {
+    const row = document.createElement('div');
+    row.className = 't-row';
+    row.innerHTML = `<span class="t-lab">b=${r}</span>`;
+    const cells = document.createElement('div');
+    cells.className = 't-cells';
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('span');
+      cell.className = 'cell ax-a ' + (c === 0 ? 'orig' : 'clone');
+      cell.textContent = v;
+      cell.style.setProperty('--i', c - 1);
+      cell.dataset.aR = r;
+      cell.dataset.aC = c;
+      cells.appendChild(cell);
+    }
+    row.appendChild(cells);
+    tA.appendChild(row);
+  });
+
+  // B: 1 row of 4 originals + clone row (collapsed until stretched)
+  const head = document.createElement('div');
+  head.className = 't-colhead';
+  head.innerHTML = `<span class="t-lab"></span><div class="t-col-labels">${B_VALS.map((_, c) => `<span>t=${c}</span>`).join('')}</div>`;
+  tB.appendChild(head);
+  for (let r = 0; r < 2; r++) {
+    const row = document.createElement('div');
+    row.className = 't-row' + (r === 1 ? ' is-clone-row' : '');
+    row.innerHTML = `<span class="t-lab">b=${r}</span>`;
+    const cells = document.createElement('div');
+    cells.className = 't-cells';
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('span');
+      cell.className = 'cell ax-b ' + (r === 0 ? 'orig' : 'clone');
+      cell.textContent = B_VALS[c];
+      cell.dataset.bR = r;
+      cell.dataset.bC = c;
+      if (r === 1) cell.style.setProperty('--i', c);
+      cells.appendChild(cell);
+    }
+    row.appendChild(cells);
+    tB.appendChild(row);
+  }
+
+  // C: 2x4 empty result slots
+  for (let r = 0; r < 2; r++) {
+    const row = document.createElement('div');
+    row.className = 't-row';
+    row.innerHTML = `<span class="t-lab">b=${r}</span>`;
+    const cells = document.createElement('div');
+    cells.className = 't-cells';
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('span');
+      cell.className = 'cell ax-c';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cells.appendChild(cell);
+    }
+    row.appendChild(cells);
+    tC.appendChild(row);
+  }
+}
+
+function buildDots(){
+  const box = $('#stepDots');
+  STEPS.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'step-dot';
+    b.textContent = String(i + 1);
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-label', `跳到第 ${i + 1} 步：${STEPS[i].title}`);
+    b.addEventListener('click', () => userGo(i));
+    box.appendChild(b);
+  });
+}
+
+function setChip(sel, text, ghost){
+  const el = $(sel);
+  el.textContent = text;
+  el.classList.toggle('ghost', !!ghost);
+}
+
+function renderRuler(n){
+  const row = (lab, slots) => `<div class="ruler-row"><span class="ruler-lab">${lab}</span><div class="ruler-slots">${slots}</div></div>`;
+  const slot = (txt, cls='') => `<span class="rslot ${cls}">${txt}</span>`;
+  let a = '', b = '', o = '';
+  if (n === 0) {
+    a = slot('2') + slot('1');
+    b = slot('缺位', 'is-ghost') + slot('4');
+    o = slot('?', 'is-ghost') + slot('?', 'is-ghost');
+  } else if (n === 1) {
+    a = slot('2') + slot('1', 'is-hot');
+    b = slot('1', 'is-hot') + slot('4');
+    o = slot('2', 'is-out is-preview') + slot('4', 'is-out is-preview');
+  } else if (n === 2) {
+    a = slot('2') + slot('1→4', 'is-hot');
+    b = slot('1→2', 'is-hot') + slot('4');
+    o = slot('2', 'is-out') + slot('4', 'is-out');
+  } else {
+    a = slot('2') + slot('4');
+    b = slot('2') + slot('4');
+    o = slot('2', 'is-out') + slot('4', 'is-out');
+  }
+  $('#rulerRows').innerHTML = row('A · starts', a) + row('B · arange', b) + row('结果 idx', o);
+}
+
+function clearSrc(){
+  $$('.is-src').forEach(el => el.classList.remove('is-src'));
+}
+
+function clearFill(){
+  fillTimers.forEach(id => clearTimeout(id));
+  fillTimers = [];
+  clearSrc();
+}
+
+function clearAuto(){
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
+}
+
+function fillResultCell(i){
+  const r = Math.floor(i / COLS);
+  const c = i % COLS;
+  const cell = $(`#tensorC .cell[data-r="${r}"][data-c="${c}"]`);
+  if (!cell) return;
+  cell.className = 'cell ax-c filled';
+  cell.textContent = String(A_VALS[r] + B_VALS[c]);
+  clearSrc();
+  const a = $(`#tensorA .cell[data-a-r="${r}"][data-a-c="${c}"]`);
+  const b = $(`#tensorB .cell[data-b-r="${r}"][data-b-c="${c}"]`);
+  if (a) a.classList.add('is-src');
+  if (b) b.classList.add('is-src');
+}
+
+function fillResults(animate){
+  const cells = $$('#tensorC .cell');
+  cells.forEach(c => {
+    c.className = 'cell ax-c preview';
+    c.textContent = '';
+  });
+  if (!animate || reduceMotion) {
+    cells.forEach((_, i) => fillResultCell(i));
+    clearSrc();
+    return;
+  }
+  const start = 260;
+  const gap = 230;
+  cells.forEach((_, i) => {
+    fillTimers.push(setTimeout(() => fillResultCell(i), start + i * gap));
+  });
+  fillTimers.push(setTimeout(clearSrc, start + cells.length * gap + 280));
+}
+
+function updateDots(){
+  const dots = $$('.step-dot');
+  dots.forEach((d, i) => {
+    d.classList.toggle('is-active', i === state.step);
+    d.classList.toggle('is-done', i < state.step);
+    d.setAttribute('aria-selected', i === state.step ? 'true' : 'false');
+  });
+  $('#prevBtn').disabled = state.step === 0;
+  $('#nextBtn').disabled = state.step === STEPS.length - 1;
+}
+
+function updatePlayBtn(){
+  const btn = $('#playBtn');
+  if (state.playing) {
+    btn.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx=".7" fill="currentColor"/></svg>暂停';
+    btn.setAttribute('aria-label', '暂停自动播放');
+  } else {
+    btn.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 1.4v9.2L10.5 6z" fill="currentColor"/></svg>自动播放';
+    btn.setAttribute('aria-label', '自动播放动画');
+  }
+}
+
+function renderStep(n, animate){
+  state.step = n;
+  clearFill();
+  $('#copyIndex').textContent = String(n + 1).padStart(2, '0');
+  $('#stepTitle').textContent = STEPS[n].title;
+  $('#stepDesc').textContent = STEPS[n].desc;
+
+  setChip('#shapeA', SHAPE_TEXT[n][0], false);
+  setChip('#shapeB', SHAPE_TEXT[n][1], false);
+  setChip('#shapeC', SHAPE_TEXT[n][2], n < 2);
+
+  $('#noteA').textContent = NOTES[n][0];
+  $('#noteB').textContent = NOTES[n][1];
+  $('#noteC').textContent = NOTES[n][2];
+
+  const stretched = n >= 2;
+  $('#tensorA').classList.toggle('is-stretched', stretched);
+  $('#tensorB').classList.toggle('is-stretched', stretched);
+
+  const tC = $('#tensorC');
+  tC.classList.toggle('is-visible', n >= 2);
+  $$('#tensorC .cell').forEach(c => {
+    c.className = 'cell ax-c' + (n === 2 ? ' preview' : '');
+    c.textContent = '';
+  });
+
+  renderRuler(n);
+  updateDots();
+  updatePlayBtn();
+
+  if (n === 3) fillResults(animate);
+}
+
+function goToStep(n, animate=true){
+  renderStep(n, animate);
+}
+
+function pause(){
+  state.playing = false;
+  clearAuto();
+  updatePlayBtn();
+}
+
+function scheduleAdvance(){
+  clearAuto();
+  if (!state.playing) return;
+  const delay = DURATIONS[state.step] || 3000;
+  autoTimer = setTimeout(() => {
+    autoTimer = null;
+    if (!state.playing) return;
+    if (state.step < STEPS.length - 1) {
+      goToStep(state.step + 1, true);
+      scheduleAdvance();
+    } else {
+      state.playing = false;
+      updatePlayBtn();
+    }
+  }, delay);
+}
+
+function startPlay(){
+  if (state.playing) return;
+  if (state.step === STEPS.length - 1) goToStep(0, true);
+  state.playing = true;
+  updatePlayBtn();
+  scheduleAdvance();
+}
+
+function userGo(n){
+  userInteracted = true;
+  pause();
+  if (n < 0 || n > STEPS.length - 1) return;
+  if (n === state.step) return;
+  goToStep(n, true);
+}
+
+function initStage(){
+  buildStageTensors();
+  buildDots();
+
+  $('#prevBtn').addEventListener('click', () => userGo(state.step - 1));
+  $('#nextBtn').addEventListener('click', () => userGo(state.step + 1));
+  $('#playBtn').addEventListener('click', () => {
+    userInteracted = true;
+    if (state.playing) pause(); else startPlay();
+  });
+  $('#replayBtn').addEventListener('click', () => {
+    userInteracted = true;
+    pause();
+    goToStep(0, true);
+    startPlay();
+  });
+
+  // keyboard arrows when focus is inside the step dots
+  $('#stepDots').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = Math.max(0, Math.min(STEPS.length - 1, state.step + (e.key === 'ArrowRight' ? 1 : -1)));
+    userGo(next);
+    const dots = $$('.step-dot');
+    if (dots[next]) dots[next].focus();
+  });
+
+  renderStep(reduceMotion ? STEPS.length - 1 : 0, false);
+  updatePlayBtn();
+
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    let seen = false;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && !seen) {
+          seen = true;
+          io.disconnect();
+          autoTimer = setTimeout(() => {
+            autoTimer = null;
+            if (!userInteracted && !state.playing && state.step === 0) startPlay();
+          }, 550);
+        }
+      });
+    }, { threshold: 0.25 });
+    io.observe($('#stage'));
+  }
+}
+
+/* =====================================================================
+   SCENES
+   ===================================================================== */
+const axClass = (sym) => sym === 'B' ? 'b' : sym === 'T' ? 't' : 'd';
+const fmtShape = (arr) => arr.length === 1 ? `(${arr[0]},)` : `(${arr.join(', ')})`;
+
+function miniSheet(rows, cols, kind){
+  let c = '';
+  for (let i = 0; i < rows * cols; i++) {
+    c += `<i class="pop" style="--i:${i}"></i>`;
+  }
+  return `<div class="dp-sheet ${kind}" style="grid-template-columns:repeat(${cols},8px)">${c}</div>`;
+}
+
+function demoWindows(){
+  const vals = [[3, 4, 5, 6], [7, 8, 9, 10]];
+  let cells = '<div class="dw-corner">idx[b,t]</div>';
+  for (let c = 0; c < 4; c++) cells += `<div class="dw-col">t=${c}</div>`;
+  let i = 0;
+  vals.forEach((row, r) => {
+    cells += `<div class="dw-row">b=${r}</div>`;
+    row.forEach(v => {
+      cells += `<div class="dw-cell pop" style="--i:${i}">${v}</div>`;
+      i++;
+    });
+  });
+  return `<div class="demo-windows">
+    <div class="dw-grid">${cells}</div>
+    <div class="demo-formula"><b>idx[b, t] = starts[b] + t</b>　→　两行共用同一组偏移 0..3</div>
+  </div>`;
+}
+
+function demoPos(){
+  const sheet = (kind) => miniSheet(4, 8, kind);
+  return `<div class="demo-pos">
+    <div class="dp-source">
+      <span class="dp-tag">pos (T, D) · 只有一份</span>
+      ${sheet('pos')}
+    </div>
+    <div class="dp-flow"><span class="dp-chip">左边补 1 → 拉伸 B 份</span></div>
+    <div class="dp-targets">
+      <div class="dp-target">
+        <span class="dp-tag">样本 0 · tok + pos</span>
+        <div class="dp-pair">${sheet('tok')}<span class="dp-plus">+</span>${sheet('pos')}</div>
+      </div>
+      <div class="dp-target">
+        <span class="dp-tag">样本 1 · tok + pos</span>
+        <div class="dp-pair">${sheet('tok')}<span class="dp-plus">+</span>${sheet('pos')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function demoMask(){
+  const scores = [
+    [0.8, 0, 0, 0],
+    [0.2, 0.6, 0, 0],
+    [0.1, 0.4, 0.9, 0],
+    [0.3, 0.5, 0.2, 0.7]
+  ];
+  function grid(kind, vals){
+    let html = '';
+    let i = 0;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const ok = c <= r;
+        if (kind === 'mask') {
+          html += `<i class="pop ${ok ? 'm-ok' : 'm-no'}" style="--i:${i}">${ok ? '0' : '−∞'}</i>`;
+        } else {
+          html += `<i class="pop ${ok ? 's-ok' : 's-no'}" style="--i:${i}">${ok ? vals[r][c] : '−∞'}</i>`;
+        }
+        i++;
+      }
+    }
+    return `<div class="mgrid ${kind}">${html}</div>`;
+  }
+  return `<div class="demo-mask">
+    <div class="dm-block">
+      <span class="dp-tag">mask (T, T) · 一份</span>
+      ${grid('mask')}
+    </div>
+    <div class="dm-mid"><span class="dm-arrow">→</span><span class="dm-text">拉伸到<br>每个样本</span></div>
+    <div class="dm-pair">
+      <div class="dm-block">
+        <span class="dp-tag">样本 0 · scores</span>
+        ${grid('score', scores)}
+      </div>
+      <div class="dm-block">
+        <span class="dp-tag">样本 1 · scores</span>
+        ${grid('score', scores)}
+      </div>
+    </div>
+  </div>`;
+}
+
+function demoLayerNorm(){
+  let lines = '';
+  for (let r = 0; r < 4; r++) {
+    let cells = '';
+    for (let c = 0; c < 8; c++) {
+      cells += `<i class="pop dl-cell tone-${(r * 3 + c) % 4}" style="--i:${r * 8 + c}"></i>`;
+    }
+    lines += `<div class="dl-line"><span class="dl-lab">t=${r}</span><div class="dl-cells">${cells}</div></div>`;
+  }
+  let wcells = '';
+  for (let c = 0; c < 8; c++) {
+    wcells += `<i class="pop dl-cell w" style="--i:${c}"></i>`;
+  }
+  return `<div class="demo-ln">
+    <span class="dp-tag">x · 样本 0：T=4 个 token × D=8 维</span>
+    <div class="dl-lines">${lines}</div>
+    <div class="dl-weight">
+      <span class="dl-lab">weight</span>
+      <div class="dl-cells">${wcells}</div>
+      <span class="dl-wnote">× 每一行</span>
+    </div>
+  </div>`;
+}
+
+const SCENES = [
+  {
+    id: 'windows',
+    no: '01',
+    tabTitle: '窗口索引',
+    tabCode: 'starts + arange',
+    kicker: '场景 01 · 构造训练样本',
+    title: '一次算出整个 batch 的窗口索引',
+    desc: 'get_batch 要给每个起点取出连续的 seq_len 个位置。把起点竖成 (B, 1)，把偏移横成 (1, S)，一加就得到 (B, S)：每一行，都是该起点往后数 S 个位置。',
+    code: [
+      `<span class="cm"># get_batch：一次算出整个 batch 的窗口下标</span>`,
+      `starts = torch.tensor([<span class="nu">3</span>, <span class="nu">7</span>])       <span class="cm"># (2,)</span>`,
+      `idx = starts[:, <span class="kw">None</span>] + torch.arange(<span class="nu">4</span>)`,
+      `<span class="cm">#      (2, 1)       +    (1, 4)   →   (2, 4)</span>`,
+      `<span class="cm"># idx = [[3, 4, 5, 6],</span>`,
+      `<span class="cm">#        [7, 8, 9, 10]]</span>`
+    ].join('\n'),
+    operands: [
+      { name: 'starts[:, None]', dims: [{ sym: 'B', num: 2 }, { sym: '1', num: 1 }] },
+      { name: 'torch.arange(4)', dims: [{ sym: 'S', num: 4 }] }
+    ],
+    out: { name: 'idx', syms: ['B', 'S'], nums: [2, 4] },
+    flowNote: '每一行 = 同一个起点 + 0…3',
+    demo: demoWindows
+  },
+  {
+    id: 'pos',
+    no: '02',
+    tabTitle: '位置编码',
+    tabCode: 'tok + pos',
+    kicker: '场景 02 · GPTEmbedding.forward',
+    title: '每个样本，加上同一张位置表',
+    desc: 'token embedding 的形状是 (B, T, D)，位置表只有 (T, D)。位置表没有 batch 维，左边补 1 得到 (1, T, D)，再沿 batch 维拉伸成 B 份，和每个样本逐元素相加。',
+    code: [
+      `B, T, D = input_ids.shape         <span class="cm"># (2, 4, 8)</span>`,
+      `tok = self.wte(input_ids)         <span class="cm"># (B, T, D)</span>`,
+      `pos = self.wpe(torch.arange(T))   <span class="cm"># (T, D)</span>`,
+      `out = tok + pos                   <span class="cm"># (B, T, D)</span>`,
+      `<span class="cm">#     (B, T, D) + (1, T, D)  →  (B, T, D)</span>`
+    ].join('\n'),
+    operands: [
+      { name: 'tok', dims: [{ sym: 'B', num: 2 }, { sym: 'T', num: 4 }, { sym: 'D', num: 8 }] },
+      { name: 'pos', dims: [{ sym: 'T', num: 4 }, { sym: 'D', num: 8 }] }
+    ],
+    out: { name: 'out', syms: ['B', 'T', 'D'], nums: [2, 4, 8] },
+    flowNote: '位置表补 1 个 batch 维，再拉伸 B 份',
+    demo: demoPos
+  },
+  {
+    id: 'mask',
+    no: '03',
+    tabTitle: '因果掩码',
+    tabCode: 'scores + mask',
+    kicker: '场景 03 · 注意力分数',
+    title: '一张掩码，盖住每个样本的同一批位置',
+    desc: '注意力分数 scores 是 (B, T, T)，因果掩码 mask 是 (T, T)，只有一份。补齐成 (1, T, T) 后沿 batch 维拉伸，就能给每个样本的同一位置加上 −∞，把未来 token 遮住。',
+    code: [
+      `scores = q @ k.transpose(-2, -1)  <span class="cm"># (B, T, T)</span>`,
+      `scores = scores + mask            <span class="cm"># mask: (T, T)</span>`,
+      `<span class="cm"># 对齐后：(B, T, T) + (1, T, T)  →  (B, T, T)</span>`,
+      `<span class="cm"># 上三角（未来位置）被加上 −∞</span>`
+    ].join('\n'),
+    operands: [
+      { name: 'scores', dims: [{ sym: 'B', num: 2 }, { sym: 'T', num: 4 }, { sym: 'T', num: 4 }] },
+      { name: 'mask', dims: [{ sym: 'T', num: 4 }, { sym: 'T', num: 4 }] }
+    ],
+    out: { name: 'scores', syms: ['B', 'T', 'T'], nums: [2, 4, 4] },
+    flowNote: '每个样本共用同一张因果掩码',
+    demo: demoMask
+  },
+  {
+    id: 'ln',
+    no: '04',
+    tabTitle: '归一化缩放',
+    tabCode: 'x * weight + bias',
+    kicker: '场景 04 · LayerNorm 仿射',
+    title: '同一组 weight 和 bias，管所有位置',
+    desc: '归一化后的 x 是 (B, T, D)，可学习的 weight 和 bias 各只有 (D,)。它们右边对齐、前面补两个 1 得到 (1, 1, D)，再同时沿 batch 和序列两维拉伸：每个 token 的 D 个特征都乘同一组权重、加同一组偏置。',
+    code: [
+      `x = (x - mean) / std              <span class="cm"># (B, T, D)</span>`,
+      `out = x * weight + bias           <span class="cm"># weight, bias: (D,)</span>`,
+      `<span class="cm"># 对齐后：(B, T, D) * (1, 1, D) + (1, 1, D)</span>`,
+      `<span class="cm"># 结果仍为 (B, T, D)</span>`
+    ].join('\n'),
+    operands: [
+      { name: 'x', dims: [{ sym: 'B', num: 2 }, { sym: 'T', num: 4 }, { sym: 'D', num: 8 }] },
+      { name: 'weight', dims: [{ sym: 'D', num: 8 }] }
+    ],
+    out: { name: 'out', syms: ['B', 'T', 'D'], nums: [2, 4, 8] },
+    flowNote: 'bias 同理：先补成 (1, 1, D)，再加到每个位置',
+    demo: demoLayerNorm
+  }
+];
+
+function flowTiles(op, phase, out, R){
+  const pad = R - op.dims.length;
+  let html = '';
+  for (let i = 0; i < R; i++) {
+    const outSym = out.syms[i];
+    const outNum = out.nums[i];
+    if (i < pad) {
+      if (phase === 1) {
+        html += `<span class="tile missing">缺位</span>`;
+      } else if (phase === 2) {
+        html += `<span class="tile pad ax-${axClass(outSym)}"><b>1</b><small>补位</small></span>`;
+      } else {
+        html += `<span class="tile expanded ax-${axClass(outSym)}"><b>${outSym}</b><small>1→${outNum}</small></span>`;
+      }
+      continue;
+    }
+    const d = op.dims[i - pad];
+    if (phase === 1) {
+      html += `<span class="tile ax-${axClass(d.sym)}"><b>${d.sym}</b><small>${d.num}</small></span>`;
+      continue;
+    }
+    const stretch = d.num === 1 && outNum > 1;
+    if (stretch) {
+      if (phase === 2) {
+        html += `<span class="tile stretch ax-${axClass(outSym)}"><b>1</b><small>→${outNum}</small></span>`;
+      } else {
+        html += `<span class="tile expanded ax-${axClass(outSym)}"><b>${outSym}</b><small>1→${outNum}</small></span>`;
+      }
+    } else {
+      html += `<span class="tile ax-${axClass(d.sym)}"><b>${d.sym}</b><small>${d.num}</small></span>`;
+    }
+  }
+  return html;
+}
+
+function buildFlow(scene){
+  const { out, operands } = scene;
+  const R = out.nums.length;
+
+  const opRow = (op, phase) => {
+    const tiles = flowTiles(op, phase, out, R);
+    // phase 2 / 3 use same tile count R; phase 1 also renders R slots incl. missing
+    return `<div class="flow-row"><span class="flow-var">${op.name}</span><div class="flow-tiles" style="--r:${R}">${tiles}</div></div>`;
+  };
+
+  const outRow = `<div class="flow-row"><span class="flow-var">${out.name}</span><div class="flow-tiles" style="--r:${R}">${
+    out.syms.map((sym, i) => `<span class="tile ax-${axClass(sym)}"><b>${sym}</b><small>${out.nums[i]}</small></span>`).join('')
+  }</div></div>`;
+
+  const col = (p, label, body, extra='') => `<div class="flow-col ${extra}" style="--p:${p}">
+      <div class="flow-head"><span class="fh-no">0${p + 1}</span>${label}</div>
+      ${body}
+    </div>`;
+
+  const link = `<div class="flow-link" aria-hidden="true">→</div>`;
+
+  return `<div class="flow">
+    ${col(0, '原始形状', operands.map(o => opRow(o, 1)).join(''))}
+    ${link}
+    ${col(1, '补 1 对齐', operands.map(o => opRow(o, 2)).join(''))}
+    ${link}
+    ${col(2, '拉伸到最大', operands.map(o => opRow(o, 3)).join(''))}
+    ${link}
+    ${col(3, '输出形状', outRow + `<div class="flow-note">${scene.flowNote}</div>`, 'result')}
+  </div>`;
+}
+
+let activeScene = 0;
+const tabsEl = $('#sceneTabs');
+const panelEl = $('#scenePanel');
+
+function buildTabs(){
+  tabsEl.innerHTML = SCENES.map((s, i) => `<button class="scene-tab" type="button" role="tab" id="tab-${s.id}" aria-controls="scenePanel" aria-selected="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}" data-i="${i}">
+      <span class="tab-top"><span class="tab-no">${s.no}</span><span class="tab-arrow">↗</span></span>
+      <span class="tab-title">${s.tabTitle}</span>
+      <span class="tab-code">${s.tabCode}</span>
+    </button>`).join('');
+
+  tabsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.scene-tab');
+    if (!btn) return;
+    selectScene(Number(btn.dataset.i), false);
+  });
+  tabsEl.addEventListener('keydown', (e) => {
+    const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const cur = SCENES.findIndex((_, i) => i === activeScene);
+    let next = cur;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (cur + 1) % SCENES.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (cur - 1 + SCENES.length) % SCENES.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = SCENES.length - 1;
+    e.preventDefault();
+    selectScene(next, true);
+  });
+}
+
+function selectScene(i, focusTab){
+  activeScene = i;
+  $$('.scene-tab', tabsEl).forEach((t, k) => {
+    const on = k === i;
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+    if (on && focusTab) t.focus();
+  });
+  renderScene(i);
+}
+
+function renderScene(i){
+  const s = SCENES[i];
+  panelEl.classList.remove('is-live');
+  panelEl.setAttribute('aria-labelledby', `tab-${s.id}`);
+  panelEl.innerHTML = `
+    <div class="scene-top">
+      <div class="scene-info">
+        <div class="scene-kicker">${s.kicker}</div>
+        <h3>${s.title}</h3>
+        <p>${s.desc}</p>
+        <pre class="scene-code">${s.code}</pre>
+      </div>
+      <div class="scene-visual">
+        <div class="visual-head"><span>数据视角 / DATA VIEW</span><span class="live">动画</span></div>
+        <div class="visual-body">${s.demo()}</div>
+      </div>
+    </div>
+    <div class="flow-wrap">
+      <div class="flow-headrow">
+        <div class="flow-title">形状变化 <span>SHAPE FLOW</span><span class="flow-swipe">← 左右滑动 →</span></div>
+        <div class="flow-legend"><span><i class="lg-pad"></i>补 1</span><span><i class="lg-exp"></i>由 1 拉伸</span></div>
+      </div>
+      <div class="flow-scroll">${buildFlow(s)}</div>
+    </div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => panelEl.classList.add('is-live')));
+}
+
+/* =====================================================================
+   CHECKER
+   ===================================================================== */
+const SHAPES = [
+  '(2, 1)', '(4,)', '(2, 3)', '(2, 4)', '(8, 1, 6)', '(7, 6)',
+  '(3, 1)', '(1, 4)', '(5,)', '(3, 5)', '(2, 1, 3)', '(3,)', '(6, 1)'
+];
+
+function parseShape(str){
+  const inner = str.replace(/[()\s]/g, '');
+  if (!inner) return [];
+  return inner.split(',').filter(Boolean).map(Number);
+}
+
+function renderChecker(){
+  const selA = $('#selA'), selB = $('#selB');
+  const a = parseShape(selA.value);
+  const b = parseShape(selB.value);
+  const R = Math.max(a.length, b.length);
+  const padA = R - a.length;
+  const padB = R - b.length;
+  const A = Array(padA).fill(1).concat(a);
+  const B = Array(padB).fill(1).concat(b);
+
+  let bad = null;
+  const outNums = [];
+  let cols = '';
+
+  for (let i = 0; i < R; i++) {
+    const k = R - i;
+    const av = A[i], bv = B[i];
+    let rel = '=', cls = 'ok', outTxt = '', outNum = null;
+
+    if (av === bv) {
+      rel = '=';
+      cls = 'ok';
+      outNum = av;
+      outTxt = `→ ${av}`;
+    } else if (av === 1 || bv === 1) {
+      rel = '拉伸';
+      cls = 'stretch';
+      outNum = Math.max(av, bv);
+      outTxt = `→ ${outNum}`;
+    } else {
+      rel = '≠';
+      cls = 'bad';
+      outTxt = '→ —';
+      if (!bad) bad = { k, av, bv };
+    }
+    outNums.push(cls === 'bad' ? null : outNum);
+
+    const aPad = i < padA;
+    const bPad = i < padB;
+    cols += `<div class="cmp-col ${cls}">
+      <span class="cmp-axis">右起第 ${k} 维</span>
+      <span class="cmp-val ${aPad ? 'pad' : ''}">${av}${aPad ? '<small>补</small>' : ''}</span>
+      <span class="cmp-rel">${rel}</span>
+      <span class="cmp-val ${bPad ? 'pad' : ''}">${bv}${bPad ? '<small>补</small>' : ''}</span>
+      <span class="cmp-out">${outTxt}</span>
+    </div>`;
+  }
+
+  let banner;
+  if (bad) {
+    banner = `<div class="checker-banner bad"><span class="cb-icon">✗</span><span>不能广播：右起第 ${bad.k} 维的 ${bad.av} 和 ${bad.bv} 不相等，且都不是 1</span></div>`;
+  } else {
+    banner = `<div class="checker-banner"><span class="cb-icon">✓</span><span>可以广播，输出形状 <code>${fmtShape(outNums)}</code></span></div>`;
+  }
+
+  $('#checkerResult').innerHTML = `<div class="cmp-grid">${cols}</div>${banner}`;
+}
+
+function initChecker(){
+  const selA = $('#selA'), selB = $('#selB');
+  const opts = SHAPES.map(s => `<option value="${s}">${s}</option>`).join('');
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = '(2, 1)';
+  selB.value = '(4,)';
+  selA.addEventListener('change', renderChecker);
+  selB.addEventListener('change', renderChecker);
+  $('#presets').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-btn');
+    if (!btn) return;
+    selA.value = btn.dataset.a;
+    selB.value = btn.dataset.b;
+    renderChecker();
+  });
+  renderChecker();
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+initStage();
+buildTabs();
+selectScene(0, false);
+initChecker();
+
+})();
+</script>
+</body>
+</html>

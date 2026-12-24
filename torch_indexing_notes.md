@@ -38,6 +38,14 @@
 - 广播用于逐元素运算，与矩阵乘法 `@` / `torch.matmul` 的规则无关。
 - 辅助函数：`torch.broadcast_shapes(...)` 可直接查看广播后的形状。
 
+broadcasting这部分最难理解，有一些tensor形状变化的原因就是需要适配broadcasting，在本例中核心过程就是
+
+```
+starts[:,None]+torch.arrange(4)
+```
+
+结合tensor.py查看tensor形状变化，可以画个简单动画再丰富一下
+
 ## 5. 为什么用 `idx` 而不是循环取数
 
 - 语义上结果相同；差别在执行方式。

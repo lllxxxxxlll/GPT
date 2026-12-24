@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT 数据流 · Token → Embedding → QKV | Shape Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F4EE;
+  --card:#FFFFFF;
+  --ink:#131B2E;
+  --ink-soft:#566176;
+  --ink-faint:#8A94A6;
+  --line:#D9DFE8;
+  --line-soft:#E7EBF1;
+  --cobalt:#2C5BFF;
+  --cobalt-deep:#1B3FD1;
+  --cobalt-soft:#E8EEFF;
+  --orange:#FF6A3D;
+  --orange-deep:#B13A12;
+  --orange-soft:#FFECE4;
+  --jade:#12A98C;
+  --jade-deep:#0A7C68;
+  --jade-soft:#DFF5EE;
+  --violet:#7B5CFF;
+  --violet-deep:#4E33C9;
+  --violet-soft:#EFEAFF;
+  --amber:#B7791F;
+  --amber-soft:#FFF3D6;
+  --gray-soft:#EEF1F5;
+  --butter:#FFD166;
+  --butter-soft:#FFF6DD;
+  --navy:#0F1729;
+  --mono:'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono','Noto Sans SC',monospace;
+  --display:'Space Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --body:'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:linear-gradient(rgba(19,27,46,.038) 1px,transparent 1px),linear-gradient(90deg,rgba(19,27,46,.038) 1px,transparent 1px);
+  background-size:32px 32px;
+  color:var(--ink);
+  font-family:var(--body);
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+code,.mono{font-family:var(--mono)}
+
+/* topbar */
+.topbar{max-width:1180px;margin:0 auto;padding:22px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand-name{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.04em}
+.brand-sub{font-size:12px;color:var(--ink-faint);padding-left:10px;border-left:1px solid var(--line);line-height:1.2}
+.nav{display:flex;align-items:center;gap:24px}
+.nav a{font-size:13.5px;font-weight:500;color:var(--ink-soft);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.nav a:hover{color:var(--ink);border-color:var(--cobalt)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(360px,.88fr);gap:48px;align-items:center;padding:64px 0 72px}
+.hero>*{min-width:0}
+.eyebrow{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--cobalt);display:flex;align-items:center;gap:10px}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(255,106,61,.16)}
+h1{font-family:var(--body);font-weight:900;font-size:clamp(2.6rem,5.8vw,4.6rem);line-height:1.08;letter-spacing:-.035em;margin:20px 0 22px}
+h1 .mark{color:var(--cobalt);background:linear-gradient(transparent 64%,var(--butter) 64%,var(--butter) 93%,transparent 93%);padding:0 .08em;margin-left:-.05em}
+.lede{font-size:16px;line-height:1.9;color:var(--ink-soft);max-width:560px;margin:0}
+.lede b{color:var(--ink);font-weight:700}
+.config-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.hero-actions{display:flex;align-items:center;gap:20px;margin-top:28px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-size:14px;font-weight:700;transition:transform .2s,box-shadow .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 0 -2px var(--butter)}
+.hero-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;box-shadow:0 14px 34px -22px rgba(19,27,46,.35)}
+.hero-card h2{font-size:12px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 16px;font-weight:600}
+.hero-chain{display:flex;flex-direction:column;gap:10px}
+.hero-node{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line-soft)}
+.hero-node .name{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink)}
+.hero-node .chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.hero-arrow{align-self:center;color:var(--ink-faint);font-family:var(--mono);font-size:12px;line-height:1}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;font-family:var(--mono);font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.chip i{font-style:normal;font-weight:700;font-size:10.5px;opacity:.8;letter-spacing:.02em}
+.chip b{font-weight:700}
+.ax-B{background:var(--cobalt-soft);color:var(--cobalt-deep);border-color:rgba(44,91,255,.18)}
+.ax-T{background:var(--orange-soft);color:var(--orange-deep);border-color:rgba(255,106,61,.2)}
+.ax-C,.ax-3C{background:var(--violet-soft);color:var(--violet-deep);border-color:rgba(123,92,255,.22)}
+.ax-H{background:var(--jade-soft);color:var(--jade-deep);border-color:rgba(18,169,140,.22)}
+.ax-D{background:var(--amber-soft);color:var(--amber);border-color:rgba(183,121,31,.22)}
+.ax-N,.ax-1{background:var(--gray-soft);color:var(--ink-soft);border-color:var(--line)}
+
+/* sections */
+.section{padding:56px 0}
+.section-head{margin-bottom:28px}
+.section-head .eyebrow{margin-bottom:12px}
+.section-head h2{font-family:var(--body);font-weight:900;font-size:clamp(1.7rem,3.2vw,2.5rem);letter-spacing:-.02em;margin:0 0 10px;line-height:1.2}
+.section-head h2 em{font-style:normal;color:var(--cobalt)}
+.section-head p{margin:0;color:var(--ink-soft);font-size:14.5px;line-height:1.8;max-width:680px}
+
+/* pipeline */
+.pipeline{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 14px;scrollbar-width:thin}
+.pnode{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:128px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;transition:transform .18s,border-color .18s,box-shadow .18s}
+.pnode:hover{transform:translateY(-2px);border-color:var(--cobalt)}
+.pnode .num{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);font-weight:600;letter-spacing:.06em}
+.pnode .pname{font-size:13.5px;font-weight:700;color:var(--ink)}
+.pnode .pfile{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+.pnode.active{border-color:var(--cobalt);background:var(--cobalt-soft);box-shadow:0 6px 0 -3px rgba(44,91,255,.25)}
+.pnode.active .num{color:var(--cobalt-deep)}
+
+/* stage */
+.stage{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 20px 44px -34px rgba(19,27,46,.45)}
+.stage-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line-soft);background:linear-gradient(90deg,var(--paper),#fff);flex-wrap:wrap}
+.stage-tagline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-index{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--cobalt)}
+.file-tag{font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--navy);color:#fff}
+.stage-controls{display:flex;align-items:center;gap:8px}
+.ctrl{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .18s,background .18s}
+.ctrl:hover:not(:disabled){border-color:var(--cobalt);background:var(--cobalt-soft)}
+.ctrl:disabled{opacity:.38;cursor:not-allowed}
+.stage-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:0}
+.stage-copy{padding:26px 26px 28px;border-right:1px solid var(--line-soft)}
+.stage-copy h3{margin:0 0 10px;font-size:22px;font-weight:900;letter-spacing:-.01em}
+.stage-copy .desc{margin:0 0 16px;color:var(--ink-soft);font-size:14.5px;line-height:1.8}
+.point-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:9px}
+.point-list li{position:relative;padding-left:18px;font-size:13.5px;line-height:1.75;color:var(--ink)}
+.point-list li::before{content:'';position:absolute;left:2px;top:.66em;width:6px;height:6px;border-radius:2px;background:var(--orange)}
+.codeblock{margin:0;padding:14px 16px;border-radius:12px;background:var(--navy);color:#E7ECF7;font-family:var(--mono);font-size:12.5px;line-height:1.75;overflow-x:auto;white-space:pre}
+.codeblock .cm{color:#7E8BA6}
+.codeblock .kw{color:#FFD166}
+.codeblock .fn{color:#8FB4FF}
+.stage-visual{padding:24px 24px 26px;background:
+  radial-gradient(circle at 1px 1px,rgba(19,27,46,.07) 1px,transparent 1.4px) 0 0/18px 18px,
+  #FBFCF8}
+.visual-title{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin:0 0 16px}
+.shape-list{display:flex;flex-direction:column;gap:4px}
+.shape-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px;border:1px solid var(--line-soft);border-radius:10px;background:#fff}
+.shape-row .shape-name{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);min-width:150px}
+.shape-row .chips{display:flex;gap:5px;flex-wrap:wrap}
+.shape-row .dims{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.shape-op{display:flex;align-items:center;gap:8px;padding:2px 0 2px 12px;font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.4}
+.shape-op .arrow{color:var(--cobalt);font-weight:700}
+.extra{margin-top:16px}
+.panel{border:1px solid var(--line-soft);border-radius:12px;background:#fff;padding:14px}
+.panel-cap{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin:0 0 10px;letter-spacing:.04em}
+.note-line{margin:12px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink-soft)}
+.note-line code{font-size:11.5px;background:var(--gray-soft);padding:1px 5px;border-radius:4px;color:var(--ink)}
+
+/* mini demos */
+.cellrow{display:flex;gap:4px;flex-wrap:wrap}
+.cell{min-width:30px;height:30px;padding:0 6px;display:flex;align-items:center;justify-content:center;border-radius:7px;font-family:var(--mono);font-size:11.5px;font-weight:600;background:var(--gray-soft);color:var(--ink-soft);border:1px solid var(--line-soft)}
+.cell.hot{background:var(--orange-soft);color:var(--orange-deep);border-color:rgba(255,106,61,.35)}
+.cell.blue{background:var(--cobalt-soft);color:var(--cobalt-deep);border-color:rgba(44,91,255,.28)}
+.cell.grn{background:var(--jade-soft);color:var(--jade-deep);border-color:rgba(18,169,140,.3)}
+.cell.amb{background:var(--amber-soft);color:var(--amber);border-color:rgba(183,121,31,.3)}
+.cell.vio{background:var(--violet-soft);color:var(--violet-deep);border-color:rgba(123,92,255,.3)}
+.cell.ghost{background:#fff;color:var(--ink-faint);border-style:dashed}
+.matrix{display:grid;gap:4px}
+.matrix .mh{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);text-align:center;padding:2px}
+.matrix .mcell{height:32px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:var(--cobalt-soft);color:var(--cobalt-deep);font-family:var(--mono);font-weight:600;font-size:12px;border:1px solid rgba(44,91,255,.2)}
+.matrix .mcell.alt{background:var(--jade-soft);color:var(--jade-deep);border-color:rgba(18,169,140,.22)}
+.strip-wrap{display:flex;flex-direction:column;gap:5px}
+.strip-label{font-family:var(--mono);font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;gap:8px}
+.strip{display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.strip .s{width:24px;height:26px;flex:0 0 24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9.5px;font-weight:600;color:rgba(19,27,46,.55)}
+.s.q,.s.h0{background:#DCE5FF;border:1px solid rgba(44,91,255,.25)}
+.s.k,.s.h1{background:#DDF5EE;border:1px solid rgba(18,169,140,.28)}
+.s.v{background:#FFE2D7;border:1px solid rgba(255,106,61,.28)}
+.s.h1{background:#FFF1D2;border-color:rgba(183,121,31,.28)}
+.group-row{display:flex;gap:3px;margin-top:2px}
+.group-row .glabel{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--ink-soft);text-align:center;border-top:2px solid var(--line);padding-top:3px}
+.stride-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.stride-cell{border:1px solid var(--line-soft);border-radius:9px;padding:8px 10px;background:var(--paper)}
+.stride-cell .d{font-family:var(--mono);font-size:11px;font-weight:700}
+.stride-cell .v{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-family:var(--mono);font-size:11px;font-weight:600}
+.badge.warn{background:var(--orange-soft);color:var(--orange-deep)}
+.badge.ok{background:var(--jade-soft);color:var(--jade-deep)}
+.badge.blue{background:var(--cobalt-soft);color:var(--cobalt-deep)}
+.eqline{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--navy);color:#E7ECF7;font-family:var(--mono);font-size:11.5px;line-height:1.7;overflow-x:auto}
+.eqline .c{color:#FFD166}
+.stage-foot{border-top:1px solid var(--line-soft);padding:11px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper)}
+.dots{display:flex;gap:6px}
+.dotbtn{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:var(--line);cursor:pointer}
+.dotbtn.on{background:var(--cobalt);width:20px;border-radius:999px}
+.stage-foot .hint{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+
+/* layer cards */
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.layer-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.layer-card::before{content:'';position:absolute;left:0;top:0;right:0;height:4px;background:var(--cobalt)}
+.layer-card.emb::before{background:var(--jade)}
+.layer-card.qkv::before{background:var(--orange)}
+.layer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.layer-head h3{margin:0;font-family:var(--mono);font-size:14px;font-weight:700}
+.layer-sub{font-size:12px;color:var(--ink-faint);margin:-6px 0 0}
+.layer-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.layer-card li{font-size:13px;line-height:1.72;color:var(--ink-soft);padding-left:16px;position:relative}
+.layer-card li::before{content:'▸';position:absolute;left:0;top:0;color:var(--ink-faint);font-size:11px}
+.layer-card li b{color:var(--ink);font-weight:700}
+.layer-card li code{font-size:11.5px;background:var(--gray-soft);padding:1px 5px;border-radius:4px;color:var(--ink)}
+.layer-out{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+
+/* dims table */
+.dim-table-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.dim-formula{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;background:var(--navy);color:#fff}
+.dim-formula .f{font-family:var(--mono);font-size:14px;font-weight:600;letter-spacing:.02em}
+.dim-formula .f em{font-style:normal;color:var(--butter)}
+.dim-formula .fspan{font-size:12px;color:#AEB9D3;font-family:var(--mono)}
+table.dims{width:100%;border-collapse:collapse}
+table.dims th,table.dims td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line-soft);font-size:13px;vertical-align:top}
+table.dims th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;background:var(--paper)}
+table.dims tr:last-child td{border-bottom:0}
+table.dims td:first-child{font-family:var(--mono);font-weight:700;white-space:nowrap}
+table.dims td code{font-size:12px;background:var(--gray-soft);padding:1px 5px;border-radius:4px}
+.dim-note{padding:12px 16px;font-size:12.5px;color:var(--ink-soft);line-height:1.75;background:var(--paper);border-top:1px solid var(--line-soft)}
+
+/* footer */
+.footer{padding:40px 0 56px}
+.footer-take{background:var(--navy);color:#fff;border-radius:18px;padding:26px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.footer-take .label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--butter);margin-bottom:6px}
+.footer-take p{margin:0;font-size:16px;line-height:1.7;font-weight:700;max-width:760px}
+.footer-take p span{color:var(--butter)}
+.footer-meta{margin-top:16px;font-family:var(--mono);font-size:11px;color:var(--ink-faint);display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;padding:44px 0 48px;gap:32px}
+  .stage-body{grid-template-columns:1fr}
+  .stage-copy{border-right:0;border-bottom:1px solid var(--line-soft)}
+  .layers{grid-template-columns:1fr}
+  .shape-row .shape-name{min-width:0}
+  .shape-row .dims{margin-left:0}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .topbar{padding:18px 16px 0}
+  .nav{gap:16px}
+  .stage-copy,.stage-visual{padding:20px 18px}
+  .stage-top{padding:12px 18px}
+  .stage-foot{padding:10px 18px}
+  .stride-grid{grid-template-columns:repeat(2,1fr)}
+  table.dims th:nth-child(4),table.dims td:nth-child(4){display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Shape Lab">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2" y="2" width="9" height="9" rx="2" fill="#2C5BFF"/>
+      <rect x="13" y="2" width="9" height="9" rx="2" fill="#FF6A3D"/>
+      <rect x="2" y="13" width="9" height="9" rx="2" fill="#12A98C"/>
+      <rect x="13" y="13" width="9" height="9" rx="2" fill="#FFD166"/>
+    </svg>
+    <span class="brand-name">SHAPE LAB</span>
+    <span class="brand-sub">GPT 数据流</span>
+  </a>
+  <nav class="nav" aria-label="页面导航">
+    <a href="#flow">数据流</a>
+    <a href="#layers">三层重点</a>
+    <a href="#dims">维度表</a>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> data.py → embedding.py → qkv.py</div>
+        <h1 id="hero-title">从 Token 到 <span class="mark">Q · K · V</span></h1>
+        <p class="lede">一条文本先被切成 <b>token ID</b>，采样成 <b>(B, T)</b> 窗口，查表加上位置信息得到 <b>(B, T, C)</b>，再经融合投影与拆头变成 <b>Q / K / V (B, H, T, D)</b>。下面按 8 步看每一层的形状怎么变、为什么变。</p>
+        <div class="config-chips" aria-label="示例配置">
+          <span class="chip ax-B"><i>B</i><b>2</b></span>
+          <span class="chip ax-T"><i>T</i><b>4</b></span>
+          <span class="chip ax-C"><i>C</i><b>8</b></span>
+          <span class="chip ax-H"><i>H</i><b>2</b></span>
+          <span class="chip ax-D"><i>D</i><b>4</b></span>
+          <span class="chip ax-N"><i>N</i><b>64</b></span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#flow">开始逐步查看 <span>↓</span></a>
+          <span class="mono" style="font-size:12px;color:var(--ink-faint)">C = H × D = 8 · 3C = 24</span>
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="核心形状链">
+        <h2>关键形状链</h2>
+        <div class="hero-chain">
+          <div class="hero-node">
+            <span class="name">tokens</span>
+            <span class="chips"><span class="chip ax-N"><i>N</i><b>64</b></span></span>
+          </div>
+          <div class="hero-arrow">↓ get_batch</div>
+          <div class="hero-node">
+            <span class="name">x / y</span>
+            <span class="chips"><span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span></span>
+          </div>
+          <div class="hero-arrow">↓ wte + wpe</div>
+          <div class="hero-node">
+            <span class="name">embedding out</span>
+            <span class="chips"><span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span class="chip ax-C"><i>C</i><b>8</b></span></span>
+          </div>
+          <div class="hero-arrow">↓ c_attn = Linear(C, 3C)</div>
+          <div class="hero-node">
+            <span class="name">qkv</span>
+            <span class="chips"><span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span class="chip ax-3C"><i>3C</i><b>24</b></span></span>
+          </div>
+          <div class="hero-arrow">↓ chunk · view · transpose</div>
+          <div class="hero-node">
+            <span class="name">q / k / v</span>
+            <span class="chips"><span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-H"><i>H</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span class="chip ax-D"><i>D</i><b>4</b></span></span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="flow" class="section" aria-labelledby="flow-title">
+      <div class="section-head">
+        <div class="eyebrow"><span class="dot"></span> Dataflow · 8 steps</div>
+        <h2 id="flow-title">一条数据流，<em>八步看清</em></h2>
+        <p>点击任意步骤跳转，或用左右方向键切换。左侧是每步做的事和易错点，右侧是对应的形状变化与内存布局。</p>
+      </div>
+
+      <div class="pipeline" id="pipeline" role="tablist" aria-label="数据流步骤"></div>
+
+      <article class="stage" aria-live="polite">
+        <div class="stage-top">
+          <div class="stage-tagline">
+            <span class="step-index" id="stepIndex">STEP 01 / 08</span>
+            <span class="file-tag" id="fileTag">data.py</span>
+          </div>
+          <div class="stage-controls">
+            <button class="ctrl" id="prevBtn" type="button">← 上一步</button>
+            <button class="ctrl" id="nextBtn" type="button">下一步 →</button>
+          </div>
+        </div>
+        <div class="stage-body">
+          <div class="stage-copy">
+            <h3 id="stepTitle"></h3>
+            <p class="desc" id="stepDesc"></p>
+            <ul class="point-list" id="stepPoints"></ul>
+            <pre class="codeblock" id="stepCode"></pre>
+          </div>
+          <div class="stage-visual">
+            <p class="visual-title">形状视图 · shape view</p>
+            <div class="shape-list" id="shapeList"></div>
+            <div class="extra" id="extraVisual"></div>
+          </div>
+        </div>
+        <div class="stage-foot">
+          <div class="dots" id="dots" aria-label="步骤进度"></div>
+          <span class="hint">← / → 键切换步骤</span>
+        </div>
+      </article>
+    </section>
+
+    <section id="layers" class="section" aria-labelledby="layers-title">
+      <div class="section-head">
+        <div class="eyebrow"><span class="dot"></span> Layers · 三个文件的教学重点</div>
+        <h2 id="layers-title">三层的<em>重点</em>，各记一张卡</h2>
+        <p>每一层只负责一件事：把数据换成下一层需要的形状。</p>
+      </div>
+      <div class="layers">
+        <div class="layer-card">
+          <div class="layer-head">
+            <h3>data.py</h3>
+            <span class="file-tag">get_batch</span>
+          </div>
+          <p class="layer-sub">语料 → 一批 (输入, 目标) 窗口</p>
+          <ul>
+            <li><code>tokens</code> 是一维 <code>torch.long</code>，长度 <code>N</code>。</li>
+            <li><code>torch.randint(0, N - T, (B,))</code>：左闭右开，最大起点 <code>N - T - 1</code>；<code>size</code> 必须是 tuple。</li>
+            <li><code>starts[:, None] + torch.arange(T)</code>：<code>(B, 1) + (T,)</code> 广播成 <code>(B, T)</code> 下标。</li>
+            <li>高级索引 <code>tokens[idx]</code> 一次取完 batch，输出形状由 <code>idx</code> 决定；<code>y</code> 用 <code>idx + 1</code>。</li>
+            <li><code>x[:, 1:] == y[:, :-1]</code>：目标就是右移一位的下一个 token。</li>
+          </ul>
+          <div class="layer-out">输出<span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span style="color:var(--ink-faint)">long · (B, T)</span></div>
+        </div>
+
+        <div class="layer-card emb">
+          <div class="layer-head">
+            <h3>embedding.py</h3>
+            <span class="file-tag">GPTEmbedding</span>
+          </div>
+          <p class="layer-sub">ID 查表 + 位置相加</p>
+          <ul>
+            <li><code>wte</code>：<code>(vocab_size, C) = (16, 8)</code>；<code>wpe</code>：<code>(max_seq_len, C) = (8, 8)</code>。</li>
+            <li>Embedding 输出形状 = 输入形状 + <code>(C,)</code>：<code>(B, T)</code> → <code>(B, T, C)</code>。</li>
+            <li><code>arange(T, device=input_ids.device)</code>：位置长度是 <code>T</code> 不是 <code>B</code>，设备跟随输入。</li>
+            <li><code>tok + pos</code>：<code>(B, T, C) + (1, T, C)</code> 广播，位置向量复制到每个样本；结果是连续张量，stride <code>(32, 8, 1)</code>。</li>
+            <li>约束 <code>T ≤ max_seq_len</code>；参数总量 <code>16×8 + 8×8 = 192</code>。</li>
+          </ul>
+          <div class="layer-out">输出<span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span class="chip ax-C"><i>C</i><b>8</b></span></div>
+        </div>
+
+        <div class="layer-card qkv">
+          <div class="layer-head">
+            <h3>qkv.py</h3>
+            <span class="file-tag">QKVProjection</span>
+          </div>
+          <p class="layer-sub">融合投影 → 拆分 → 拆头 → 换位</p>
+          <ul>
+            <li><code>c_attn = nn.Linear(8, 24)</code>：只作用最后一维，逐 token 投影，<code>C → 3C</code>，权重 <code>(24, 8)</code>。</li>
+            <li><code>torch.chunk(qkv, 3, dim=-1)</code>：第二个参数是<strong>块数</strong>；<code>split</code> 的第二个参数则是<strong>每块大小</strong>。</li>
+            <li><code>view(B, T, H, D)</code>：把 <code>C</code> 拆成 <code>H × D</code>，按行优先，head h 取 <code>[h·D : (h+1)·D]</code>。</li>
+            <li><code>transpose(1, 2)</code>：<code>(B, T, H, D) → (B, H, T, D)</code>，让 <code>T</code>、<code>D</code> 相邻，下一步 <code>q @ k.T</code> 得到 <code>(B, H, T, T)</code>。</li>
+            <li>stride <code>(96, 4, 24, 1)</code>，<code>is_contiguous()=False</code>；只改 stride 不搬数据。</li>
+            <li>形状参数必须是 <code>int</code>：用 <code>//</code> 或直接 <code>self.n_head / self.head_dim</code>。</li>
+          </ul>
+          <div class="layer-out">输出<span class="chip ax-B"><i>B</i><b>2</b></span><span class="chip ax-H"><i>H</i><b>2</b></span><span class="chip ax-T"><i>T</i><b>4</b></span><span class="chip ax-D"><i>D</i><b>4</b></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dims" class="section" aria-labelledby="dims-title">
+      <div class="section-head">
+        <div class="eyebrow"><span class="dot"></span> Dimensions · 参数速查</div>
+        <h2 id="dims-title">这些字母，分别<em>管什么</em></h2>
+        <p>记住一条关系就够了：<code>C = H × D</code>。拆 head 只是换一种分组方式，信息总量不变。</p>
+      </div>
+      <div class="dim-table-wrap">
+        <div class="dim-formula">
+          <span class="f"><em>C</em> = <em>H</em> × <em>D</em> &nbsp;·&nbsp; 8 = 2 × 4 &nbsp;·&nbsp; <em>3C</em> = 24</span>
+          <span class="fspan">view 拆分组 · transpose 换顺序 · contiguous 才拷贝</span>
+        </div>
+        <table class="dims">
+          <thead>
+            <tr><th>符号</th><th>含义</th><th>来源 / 对应参数</th><th>示例值</th><th>补充说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="chip ax-B"><i>B</i></span></td><td>batch 大小</td><td><code>batch_size</code></td><td>2</td><td>一次并行处理几个样本</td></tr>
+            <tr><td><span class="chip ax-T"><i>T</i></span></td><td>序列长度</td><td><code>seq_len</code></td><td>4</td><td>每条样本的 token 数；也是 data.py 的窗口长度</td></tr>
+            <tr><td><span class="chip ax-C"><i>C</i></span></td><td>隐藏维度</td><td><code>n_embd</code> / <code>embedding_dim</code></td><td>8</td><td>embedding 输出最后一维，也是 Linear 的输入维</td></tr>
+            <tr><td><span class="chip ax-H"><i>H</i></span></td><td>head 数量</td><td><code>n_head</code></td><td>2</td><td>把 C 维拆成 H 份，各自做 attention</td></tr>
+            <tr><td><span class="chip ax-D"><i>D</i></span></td><td>每 head 维度</td><td><code>head_dim = n_embd // n_head</code></td><td>4</td><td>约束 <code>n_embd % n_head == 0</code></td></tr>
+            <tr><td><span class="chip ax-N"><i>N</i></span></td><td>语料 token 总数</td><td><code>len(tokens)</code></td><td>64</td><td>不进入 batch 张量的形状，只决定采样上界</td></tr>
+            <tr><td><span class="chip ax-N"><i>V</i></span></td><td>词表大小</td><td><code>vocab_size</code></td><td>16</td><td>token ID 范围 [0, V)，即 wte 行数</td></tr>
+            <tr><td><span class="chip ax-N"><i>L</i></span></td><td>最大序列长度</td><td><code>max_seq_len</code></td><td>8</td><td>wpe 行数，要求 <code>T ≤ max_seq_len</code></td></tr>
+            <tr><td><span class="chip ax-3C"><i>3C</i></span></td><td>融合 QKV 维度</td><td><code>3 * n_embd</code></td><td>24</td><td>最后一维按 [Q | K | V] 排列</td></tr>
+          </tbody>
+        </table>
+        <div class="dim-note">数据流里的形状顺序变化：<code>(B, T)</code> → <code>(B, T, C)</code> → <code>(B, T, 3C)</code> → <code>(B, T, C)</code> → <code>(B, T, H, D)</code> → <code>(B, H, T, D)</code>。其中只有最后一步换了维度顺序，其余步骤只是修改、拆分或追加维度。</div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer wrap">
+    <div class="footer-take">
+      <div>
+        <div class="label">Takeaway</div>
+        <p>shape 变化只做两件事：<span>view / reshape 改分组</span>，<span>transpose / permute 改顺序</span>；真正拷贝数据的只有 contiguous / 必要时 reshape。</p>
+      </div>
+    </div>
+    <div class="footer-meta">
+      <span>data.py · embedding.py · qkv.py</span>
+      <span>shape lab · GPT</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function(){
+  const stages = [
+    {
+      file: 'data.py',
+      short: '采样起点',
+      title: '采样窗口起点',
+      desc: 'tokens 是一维的 token ID 序列。先随机抽出 B 个合法起点，每个起点决定一个长度为 T 的窗口。',
+      points: [
+        'tokens 形状 (N,)，dtype 为 torch.long；N 是语料 token 总数，不属于 batch 张量的维度。',
+        'torch.randint(0, high, (batch_size,)) 左闭右开，high = len(tokens) - seq_len，保证 start + T 不越界。',
+        'size 必须是 tuple：(batch_size,) 生成一维长度 B 的张量；默认有放回采样，允许重复起点。',
+        '为什么 high 是 N - T 而不是 N - T + 1：目标 y 还要多右移一位，最大用到的下标是 start + T。'
+      ],
+      code: 'high = len(tokens) - seq_len\nstarts = torch.randint(0, high, (batch_size,))',
+      shapes: [
+        {label:'tokens', axes:[['N',64]]},
+        {label:'starts', op:'randint(0, N - T, (B,))', axes:[['B',2]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">窗口示意 · tokens 长度 N=64，T=4</p>
+          <div class="cellrow">
+            <span class="cell">0</span><span class="cell">1</span><span class="cell hot">2</span><span class="cell hot">3</span><span class="cell hot">4</span><span class="cell hot">5</span><span class="cell">6</span><span class="cell">7</span><span class="cell">8</span><span class="cell">9</span><span class="cell ghost">…</span><span class="cell">63</span>
+          </div>
+          <p class="note-line">起点 starts = 2 时，窗口覆盖下标 2..5。合法起点范围是 <code>[0, 60)</code> 共 60 个位置；每个样本各自抽一个起点。</p>
+        </div>`
+    },
+    {
+      file: 'data.py',
+      short: '下标广播',
+      title: '广播构造窗口下标',
+      desc: '每个起点加上偏移 0..T-1，得到 (B, T) 的绝对下标矩阵。一行对应一个窗口。',
+      points: [
+        'starts[:, None] 等价于 starts.unsqueeze(1)，把 (B,) 变成 (B, 1)。',
+        '右对齐广播：(B, 1) + (T,) → (B, 1) + (1, T) → (B, T)，结果 idx[b, t] = starts[b] + t。',
+        '高级索引 tokens[idx]：输出形状由 idx.shape 决定，一次调用取完整个 batch，不需要 Python 循环。',
+        '结果 idx 的 dtype 是 long，正好可以直接作为下标。'
+      ],
+      code: 'idx = starts[:, None] + torch.arange(seq_len)\nx = tokens[idx]',
+      shapes: [
+        {label:'starts', axes:[['B',2]]},
+        {label:'starts[:, None]', op:'unsqueeze(1)', axes:[['B',2],['1',1]]},
+        {label:'idx', op:'+ arange(T) → 广播 (B,1)+(T,)', axes:[['B',2],['T',4]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">示意 · starts = [2, 5]，T = 4</p>
+          <div class="matrix" style="grid-template-columns:repeat(4,1fr)">
+            <span class="mh">t=0</span><span class="mh">t=1</span><span class="mh">t=2</span><span class="mh">t=3</span>
+            <span class="mcell">2</span><span class="mcell">3</span><span class="mcell">4</span><span class="mcell">5</span>
+            <span class="mcell alt">5</span><span class="mcell alt">6</span><span class="mcell alt">7</span><span class="mcell alt">8</span>
+          </div>
+          <p class="note-line">每一行 = 一个起点 + 同一套 <code>arange(4)</code>；第二行整体比起点 5 递增。</p>
+        </div>`
+    },
+    {
+      file: 'data.py',
+      short: 'x 与 y',
+      title: '输入 x 与监督目标 y',
+      desc: '用同一套下标取输入，下标整体 +1 取目标：每个位置的训练目标是它的下一个 token。',
+      points: [
+        'x = tokens[idx]、y = tokens[idx + 1]，形状都是 (B, T)。',
+        'x[:, 1:] == y[:, :-1]：x 的第 1..T-1 个 token 就是 y 的第 0..T-2 个 token。',
+        '起始位置的合法性：最大 start + T 必须 ≤ N - 1，所以 starts 上界是 N - T（左闭右开）。',
+        '这一层结束时数据还是整数 ID，C 维要到 embedding 才出现。'
+      ],
+      code: 'x = tokens[idx]\ny = tokens[idx + 1]',
+      shapes: [
+        {label:'idx', axes:[['B',2],['T',4]]},
+        {label:'x = tokens[idx]', op:'高级索引', axes:[['B',2],['T',4]]},
+        {label:'y = tokens[idx + 1]', op:'下标整体 +1', axes:[['B',2],['T',4]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">右移一位的关系 · 示意 token 值</p>
+          <div class="strip-wrap">
+            <div class="strip-label"><span>x</span><span>(B, T)</span></div>
+            <div class="cellrow"><span class="cell">2</span><span class="cell blue">3</span><span class="cell blue">4</span><span class="cell blue">5</span></div>
+            <div class="strip-label" style="margin-top:6px"><span>y</span><span>(B, T)</span></div>
+            <div class="cellrow"><span class="cell blue">3</span><span class="cell blue">4</span><span class="cell blue">5</span><span class="cell">6</span></div>
+          </div>
+          <p class="note-line"><code>x[:, 1:] == y[:, :-1]</code>：蓝色三格在两行中完全对应。</p>
+        </div>`
+    },
+    {
+      file: 'embedding.py',
+      short: '查表相加',
+      title: 'Token 查表 + 位置相加',
+      desc: '整数 ID 查 wte 变成 C 维向量；位置 0..T-1 查 wpe；两者广播相加得到输入表示。',
+      points: [
+        'wte 权重 (vocab_size, C) = (16, 8)；输入 (B, T) 每个 ID 取一行，输出 (B, T, C)。',
+        'wpe 权重 (max_seq_len, C) = (8, 8)；positions = arange(T) 形状 (T,)，输出 pos 形状 (T, C)。',
+        'positions 长度是 T 不是 B：所有样本共用同一套位置；device 跟随 input_ids。',
+        '(B, T, C) + (T, C) 按右对齐补成 (B, T, C) + (1, T, C)，位置向量广播到每个样本。',
+        '相加产生新的连续张量，stride (T*C, C, 1) = (32, 8, 1)；参数总量 16*8 + 8*8 = 192。'
+      ],
+      code: 'positions = torch.arange(T, device=input_ids.device)\ntok = self.wte(input_ids)\npos = self.wpe(positions)\nout = tok + pos',
+      shapes: [
+        {label:'input_ids', axes:[['B',2],['T',4]]},
+        {label:'tok = wte(input_ids)', op:'查表 · 末尾追加 C 维', axes:[['B',2],['T',4],['C',8]]},
+        {label:'pos = wpe(arange(T))', op:'位置查表', axes:[['T',4],['C',8]]},
+        {label:'out = tok + pos', op:'广播 (B,T,C) + (1,T,C)', axes:[['B',2],['T',4],['C',8]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">广播示意 · 一个位置向量被复用给 B 个样本</p>
+          <div class="strip-wrap">
+            <div class="strip-label"><span>pos · 第 t 个位置</span><span>(T, C) 共享</span></div>
+            <div class="cellrow"><span class="cell grn">t0</span><span class="cell grn">t1</span><span class="cell grn">t2</span><span class="cell grn">t3</span><span class="cell ghost">× 8 维</span></div>
+            <div class="strip-label" style="margin-top:6px"><span>tok[b, t]</span><span>(B, T, C)</span></div>
+            <div class="cellrow"><span class="cell blue">b0</span><span class="cell blue">b1</span><span class="cell ghost">…</span></div>
+          </div>
+          <p class="note-line">pos 没有 B 维，相加时自动复制成 B 份；<code>out.stride() = (32, 8, 1)</code>。</p>
+        </div>`
+    },
+    {
+      file: 'qkv.py',
+      short: '融合 Linear',
+      title: '融合 QKV 线性投影',
+      desc: '一个 nn.Linear(C, 3C) 对每个 token 的 C 维向量做投影，输出最后一维 3C，按 Q | K | V 拼在一起。',
+      points: [
+        'self.c_attn = nn.Linear(n_embd, 3 * n_embd)：权重形状 (3C, C) = (24, 8)。',
+        'nn.Linear 只作用最后一维，且逐 token 独立：B、T 不变，C 变成 24。',
+        '输出 qkv[b, t] 的 24 个数 = [Q 的 8 维 | K 的 8 维 | V 的 8 维]。',
+        '融合的原因：一次矩阵乘同时算 Q、K、V，并对齐测试里的 model.c_attn(x)。'
+      ],
+      code: 'self.c_attn = nn.Linear(n_embd, 3 * n_embd)\nqkv = self.c_attn(x)   # (B, T, C) -> (B, T, 3C)',
+      shapes: [
+        {label:'x', axes:[['B',2],['T',4],['C',8]]},
+        {label:'qkv = c_attn(x)', op:'nn.Linear(8, 24)', axes:[['B',2],['T',4],['3C',24]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">单个 token 的最后一维 · 24 个数 = [Q | K | V]</p>
+          <div class="strip-wrap">
+            <div class="strip">
+              ${Array.from({length:24},(_,i)=>`<span class="s ${i<8?'q':i<16?'k':'v'}">${i}</span>`).join('')}
+            </div>
+            <div class="group-row">
+              <div class="glabel" style="width:calc(8*24px + 7*3px)">Q · 8</div>
+              <div class="glabel" style="width:calc(8*24px + 7*3px)">K · 8</div>
+              <div class="glabel" style="width:calc(8*24px + 7*3px)">V · 8</div>
+            </div>
+          </div>
+          <p class="note-line">每个 (b, t) 位置都有自己的一组 24 维向量；B、T 两维只是并行维度。</p>
+        </div>`
+    },
+    {
+      file: 'qkv.py',
+      short: 'chunk 拆分',
+      title: '按最后一维切成 Q、K、V',
+      desc: '沿 dim=-1 把 3C 平均切成三份，得到形状同为 (B, T, C) 的 q、k、v。',
+      points: [
+        'torch.chunk(qkv, 3, dim=-1)：第二个参数 3 是块数，每块大小 24/3 = 8。',
+        '注意区分 torch.split(tensor, split_size, dim)：split 的第二个参数是每块的长度，传 3 会切成 8 块。',
+        '拆分顺序必须与拼接顺序一致：Q 在前、K 中间、V 在后，否则还原比较会失败。',
+        'chunk 返回的是 view，不拷贝数据；此时每个 token 的向量还是完整的 C=8 维，还没拆 head。'
+      ],
+      code: 'q, k, v = torch.chunk(qkv, 3, dim=-1)   # 各 (B, T, C)',
+      shapes: [
+        {label:'qkv', axes:[['B',2],['T',4],['3C',24]]},
+        {label:'q / k / v', op:'chunk(qkv, 3, dim=-1)', axes:[['B',2],['T',4],['C',8]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">拆分结果 · 三个 (B, T, 8) 视图</p>
+          <div class="strip-wrap">
+            <div class="strip-label"><span>q</span><span>(B, T, C)</span></div>
+            <div class="strip">${Array.from({length:8},(_,i)=>`<span class="s q">${i}</span>`).join('')}</div>
+            <div class="strip-label" style="margin-top:6px"><span>k</span><span>(B, T, C)</span></div>
+            <div class="strip">${Array.from({length:8},(_,i)=>`<span class="s k">${i}</span>`).join('')}</div>
+            <div class="strip-label" style="margin-top:6px"><span>v</span><span>(B, T, C)</span></div>
+            <div class="strip">${Array.from({length:8},(_,i)=>`<span class="s v">${i}</span>`).join('')}</div>
+          </div>
+          <p class="note-line">三份共享 qkv 的底层存储，所以 stride 仍是 <code>(96, 24, 1)</code>，只是各自偏移不同。</p>
+        </div>`
+    },
+    {
+      file: 'qkv.py',
+      short: 'view 拆头',
+      title: '把 C 拆成 H × D',
+      desc: 'view(B, T, H, D) 把每个 token 的 8 维向量分成 2 个 head，每个 head 4 维。只是换视角，不搬数据。',
+      points: [
+        'C = H × D = 2 × 4；view 把最后一维拆成 H、D 两维，形状变 (B, T, H, D)。',
+        'view 按行优先解释内存：第 h 个 head 取连续的一段 [h*D : (h+1)*D]，与测试里的还原逻辑对应。',
+        '形状参数必须是 int：Python 的 / 返回 float，整除用 //，或直接用 self.n_head、self.head_dim。',
+        'view 要求输入 contiguous；下一步 transpose 之后就变成非连续了。'
+      ],
+      code: 'q = q.view(B, T, self.n_head, self.head_dim)\n# (2, 4, 8) -> (2, 4, 2, 4)',
+      shapes: [
+        {label:'q', axes:[['B',2],['T',4],['C',8]]},
+        {label:'q.view(B, T, H, D)', op:'C 拆成 H × D', axes:[['B',2],['T',4],['H',2],['D',4]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">单个 token 的 q · 8 个数分成两个 head</p>
+          <div class="strip-wrap">
+            <div class="strip">
+              ${Array.from({length:8},(_,i)=>`<span class="s ${i<4?'h0':'h1'}">${i}</span>`).join('')}
+            </div>
+            <div class="group-row">
+              <div class="glabel" style="width:calc(4*24px + 3*3px)">head 0 · d=0..3</div>
+              <div class="glabel" style="width:calc(4*24px + 3*3px)">head 1 · d=4..7</div>
+            </div>
+          </div>
+          <p class="note-line">公式：<code>head h = x[..., h*D : (h+1)*D]</code>。测试里 <code>reshape(2,4,8)</code> 能还原，就是这个分段顺序。</p>
+        </div>`
+    },
+    {
+      file: 'qkv.py',
+      short: 'transpose 换位',
+      title: '换位到 [B, H, T, D]',
+      desc: 'transpose(1, 2) 交换 T 与 H，让 T、D 处在最后两维，为 attention 的矩阵乘做好准备。',
+      points: [
+        '目标 (B, H, T, D)：每个 head 拿着完整的一串 T 个 D 维向量，B 和 H 作为 batch 维并行。',
+        '原因：q @ k.transpose(-2, -1) 对最后两维做矩阵乘 → (B, H, T, T)；若保持 (B, T, H, D)，会变成 head 之间相乘。',
+        'transpose 只改形状和 stride，不搬数据：stride (96, 4, 24, 1)，is_contiguous() = False。',
+        '还原验证：transpose(1, 2).reshape(B, T, C) 后三份 cat(dim=-1) 应等于 c_attn(x)。'
+      ],
+      code: 'q = q.transpose(1, 2)   # (B, T, H, D) -> (B, H, T, D)\n# 下一步: scores = q @ k.transpose(-2, -1)  -> (B, H, T, T)',
+      shapes: [
+        {label:'q.view(...)', axes:[['B',2],['T',4],['H',2],['D',4]]},
+        {label:'q.transpose(1, 2)', op:'交换 T 与 H', axes:[['B',2],['H',2],['T',4],['D',4]]}
+      ],
+      extra: `
+        <div class="panel">
+          <p class="panel-cap">地址公式 · 元素 (b, h, t, d) 的位置</p>
+          <div class="eqline">addr = <span class="c">b</span>·96 + <span class="c">h</span>·4 + <span class="c">t</span>·24 + <span class="c">d</span>·1</div>
+          <div class="stride-grid">
+            <div class="stride-cell"><div class="d" style="color:var(--cobalt-deep)">B</div><div class="v">96</div></div>
+            <div class="stride-cell"><div class="d" style="color:var(--jade-deep)">H</div><div class="v">4</div></div>
+            <div class="stride-cell"><div class="d" style="color:var(--orange-deep)">T</div><div class="v">24</div></div>
+            <div class="stride-cell"><div class="d" style="color:var(--amber)">D</div><div class="v">1</div></div>
+          </div>
+          <p class="note-line" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="badge warn">is_contiguous() → False</span>
+            <span>H 的步长 4 小于 T 的步长 24，维度顺序与内存顺序不一致。</span>
+          </p>
+          <p class="note-line">去向：<code>q @ k.transpose(-2, -1)</code> → (B, H, T, T) = (2, 2, 4, 4)，softmax 沿最后一维，再 <code>@ v</code> 得 (B, H, T, D)。</p>
+        </div>`
+    }
+  ];
+
+  const pipelineEl = document.getElementById('pipeline');
+  const dotsEl = document.getElementById('dots');
+  const fileTag = document.getElementById('fileTag');
+  const stepIndex = document.getElementById('stepIndex');
+  const stepTitle = document.getElementById('stepTitle');
+  const stepDesc = document.getElementById('stepDesc');
+  const stepPoints = document.getElementById('stepPoints');
+  const stepCode = document.getElementById('stepCode');
+  const shapeList = document.getElementById('shapeList');
+  const extraVisual = document.getElementById('extraVisual');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  let current = 0;
+
+  const chip = (axis, value) => `<span class="chip ax-${axis}"><i>${axis}</i><b>${value}</b></span>`;
+  const axesHtml = axes => axes.map(([a,v]) => chip(a,v)).join('');
+  const dimsText = axes => '(' + axes.map(([,v]) => v).join(', ') + ')';
+
+  function renderShapes(list){
+    return list.map((s, i) => {
+      const op = s.op ? `<div class="shape-op"><span class="arrow">↓</span><span>${s.op}</span></div>` : '';
+      return `${op}<div class="shape-row"><span class="shape-name">${s.label}</span><span class="chips">${axesHtml(s.axes)}</span><span class="dims">${dimsText(s.axes)}</span></div>`;
+    }).join('');
+  }
+
+  function highlightCode(code){
+    return code
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/(#.*)$/gm, '<span class="cm">$1</span>')
+      .replace(/\b(torch|nn)\b/g, '<span class="fn">$1</span>');
+  }
+
+  function render(){
+    const st = stages[current];
+    pipelineEl.querySelectorAll('.pnode').forEach((n, i) => {
+      const on = i === current;
+      n.classList.toggle('active', on);
+      n.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    dotsEl.querySelectorAll('.dotbtn').forEach((d, i) => d.classList.toggle('on', i === current));
+    stepIndex.textContent = 'STEP ' + String(current + 1).padStart(2, '0') + ' / ' + String(stages.length).padStart(2, '0');
+    fileTag.textContent = st.file;
+    stepTitle.textContent = st.title;
+    stepDesc.textContent = st.desc;
+    stepPoints.innerHTML = st.points.map(p => `<li>${p}</li>`).join('');
+    stepCode.innerHTML = highlightCode(st.code);
+    shapeList.innerHTML = renderShapes(st.shapes);
+    extraVisual.innerHTML = st.extra || '';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === stages.length - 1;
+  }
+
+  function go(i){
+    current = Math.max(0, Math.min(stages.length - 1, i));
+    render();
+  }
+
+  stages.forEach((st, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pnode';
+    b.setAttribute('role', 'tab');
+    b.innerHTML = `<span class="num">${String(i + 1).padStart(2, '0')}</span><span class="pname">${st.short}</span><span class="pfile">${st.file}</span>`;
+    b.addEventListener('click', () => go(i));
+    pipelineEl.appendChild(b);
+
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'dotbtn';
+    d.setAttribute('aria-label', '跳到第 ' + (i + 1) + ' 步：' + st.title);
+    d.addEventListener('click', () => go(i));
+    dotsEl.appendChild(d);
+  });
+
+  prevBtn.addEventListener('click', () => go(current - 1));
+  nextBtn.addEventListener('click', () => go(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') go(current - 1);
+    if (e.key === 'ArrowRight') go(current + 1);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
