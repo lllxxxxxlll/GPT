@@ -1,0 +1,68 @@
+<mxfile host="65bd71144e">
+    <diagram id="hLNzr9HTWn-9ojnQzdso" name="第 1 页">
+        <mxGraphModel dx="659" dy="636" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-1" parent="1" style="whiteSpace=wrap;html=1;" value="v1/chat/completion&lt;br&gt;路由过程" vertex="1">
+                    <mxGeometry height="60" width="120" x="307.5" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-4" edge="1" parent="1" source="iQ2uur89CRnYQmEPxacO-2" style="edgeStyle=none;html=1;" target="iQ2uur89CRnYQmEPxacO-3" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-5" connectable="0" parent="iQ2uur89CRnYQmEPxacO-4" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;" value="handler.create_chat_completion" vertex="1">
+                    <mxGeometry relative="1" x="-0.2796" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-2" parent="1" style="whiteSpace=wrap;html=1;" value="api_server.py（路由层）&lt;br&gt;创建路由接口&lt;br&gt;message送到&lt;br&gt;create_chat_completion中&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="80" width="175" x="280" y="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-10" edge="1" parent="1" source="iQ2uur89CRnYQmEPxacO-3" style="edgeStyle=none;html=1;" target="iQ2uur89CRnYQmEPxacO-9" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-11" connectable="0" parent="iQ2uur89CRnYQmEPxacO-10" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;" value="self.engine_clien.generate(engine_prompt....)" vertex="1">
+                    <mxGeometry relative="1" x="-0.0857" y="-3" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-3" parent="1" style="whiteSpace=wrap;html=1;" value="serving_chat.py(服务层）&lt;br&gt;组装组件（tokenizer，tool_parser)预处理&lt;div&gt;装填generators&lt;/div&gt;&lt;div&gt;append&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="110" width="240" x="247.5" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-13" edge="1" parent="1" source="iQ2uur89CRnYQmEPxacO-9" style="edgeStyle=none;html=1;" target="iQ2uur89CRnYQmEPxacO-12" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-15" connectable="0" parent="iQ2uur89CRnYQmEPxacO-13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;" value="Text" vertex="1">
+                    <mxGeometry relative="1" x="-0.1499" y="-2" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-16" connectable="0" parent="iQ2uur89CRnYQmEPxacO-13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;" value="self.processor.process_inputs()" vertex="1">
+                    <mxGeometry relative="1" x="-0.1098" y="-4" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="BPUtWEh8JNAPB8z-lmD4-3" edge="1" parent="1" source="iQ2uur89CRnYQmEPxacO-9" style="edgeStyle=none;html=1;" target="BPUtWEh8JNAPB8z-lmD4-2" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="BPUtWEh8JNAPB8z-lmD4-4" connectable="0" parent="BPUtWEh8JNAPB8z-lmD4-3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;" value="add_inputs-&amp;gt;self._add_request()" vertex="1">
+                    <mxGeometry relative="1" x="-0.1389" y="-1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-9" parent="1" style="whiteSpace=wrap;html=1;" value="async_llm.py(实现层）&lt;br&gt;构造异步生成器，在遇到async for时执行&lt;div&gt;protocol.py定义模版方法&lt;/div&gt;&lt;div&gt;async_llm.py进行具体实现&lt;/div&gt;&lt;div&gt;在generate中先获取output_handler&lt;br&gt;再将request_id等传到add_request&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="120" width="327.5" x="203.75" y="640" as="geometry"/>
+                </mxCell>
+                <mxCell id="iQ2uur89CRnYQmEPxacO-12" parent="1" style="whiteSpace=wrap;html=1;" value="processor.py(信息处理层）&lt;br&gt;组装processed_inputs（prompt,tokenization_kwargs...)&lt;br&gt;split_enc_dec_inputs划分encoder和decoder&lt;br&gt;&lt;div&gt;组装EngineCoreRequest(request_id,prompt)token)ids,mm_inputs..)&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="140" width="460" x="140" y="870" as="geometry"/>
+                </mxCell>
+                <mxCell id="BPUtWEh8JNAPB8z-lmD4-1" parent="1" style="whiteSpace=wrap;html=1;" value="&lt;span dir=&quot;auto&quot; style=&quot;font-family: -apple-system, BlinkMacSystemFont, &amp;quot;Segoe UI&amp;quot;, Roboto, sans-serif; white-space: pre-wrap;&quot;&gt;前端 &lt;code dir=&quot;ltr&quot; style=&quot;font-family: Consolas, &amp;quot;Courier New&amp;quot;, monospace, monospace;&quot;&gt;add_request&lt;/code&gt; 只是“发消息”，&lt;code dir=&quot;ltr&quot; style=&quot;font-family: Consolas, &amp;quot;Courier New&amp;quot;, monospace, monospace;&quot;&gt;processor&lt;/code&gt; 只是“整理请求数据”；真正跑模型的是另一个进程里的 &lt;code dir=&quot;ltr&quot; style=&quot;font-family: Consolas, &amp;quot;Courier New&amp;quot;, monospace, monospace;&quot;&gt;EngineCoreProc.run_busy_loop → step → model_executor → model_runner.execute_model → self.model(...)&lt;/code&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="60" width="520" x="107.5" y="1050" as="geometry"/>
+                </mxCell>
+                <mxCell id="BPUtWEh8JNAPB8z-lmD4-2" parent="1" style="whiteSpace=wrap;html=1;" value="self.engine_core.add_request_async&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="150" width="370" x="820" y="630" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
